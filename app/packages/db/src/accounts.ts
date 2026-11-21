@@ -3,7 +3,14 @@ import { and, eq } from "drizzle-orm";
 import { db } from "./client";
 import { users, workspaces, workspaceUsers } from "./schema";
 
-export type UserFields = { clerkId: string; email: string | null; name: string | null; imageUrl: string | null };
+export type UserFields = {
+  clerkId: string;
+  email: string | null;
+  name: string | null;
+  imageUrl: string | null;
+  legalAcceptedAt?: Date | null; // left out (a membership event): the stored acceptance is kept
+  legalVersion?: string | null;
+};
 export type WorkspaceFields = { clerkId: string; name: string; slug: string | null };
 
 export async function upsertUser(u: UserFields) {

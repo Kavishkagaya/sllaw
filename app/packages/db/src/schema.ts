@@ -29,6 +29,9 @@ export const users = pgTable("users", {
   name: text(),
   imageUrl: text("image_url"),
   isAdmin: boolean("is_admin").notNull().default(false), // platform staff (superAdmin): the /admin pages; set by hand in SQL
+  // Terms and Privacy Policy: when the user ticked Clerk's consent box at sign-up, and which version was then live
+  legalAcceptedAt: timestamp("legal_accepted_at", { withTimezone: true }),
+  legalVersion: text("legal_version"),
   createdAt,
 });
 

@@ -1,0 +1,117 @@
+{
+  "title": "Production infrastructure and legal pages for the public Free plan",
+  "slug": "prod-infra",
+  "status": "agreed",
+  "branch": "app/prod-infra",
+  "issue": 86,
+  "neon_branch": {"name": "agent/prod-infra", "id": "br-frosty-glitter-b7fk7hv0"},
+  "goal": "Before Hulft's Free plan is promoted to the public (user, 2026-11-21: 1:1 outreach gets silence, so open the Free plan in production and promote it), production gets its own infrastructure: its own app database, files bucket, file index, Cloudflare token and a Clerk production instance on its own domain hulft.app, so a lawyer's case files never sit beside test data and a migration on dev is not live in production. Revives the dropped prod-split brief (2026-11-10, step 1 of #38), on free tiers only (user: the free tiers are more than enough). Before anyone signs up there, Hulft also gets Terms of Service and a Privacy Policy that protect the operator (user, 2026-11-21: 'terms of service like legal docs that don't fuck with me').",
+  "for_whom": "Sri Lankan lawyers who find Hulft and sign up on their own (their confidential case files), and us building and testing without touching their data.",
+  "done_check": [
+    {
+      "id": "d1",
+      "check": "A new Neon project sllaw-prod (free plan) in Singapore (aws-ap-southeast-1) with database `app`; every migration applied; its schema matches staging's (Neon compare_database_schema shows no difference). Today's sllaw-app is staging, unchanged."
+    },
+    {
+      "id": "d2",
+      "check": "A private R2 bucket for production files (unsigned GET refused), CORS allowing PUT from https://hulft.app only; a production Cloudflare token scoped to that bucket and Workers AI. The staging bucket sllaw-files allows only localhost and previews."
+    },
+    {
+      "id": "d3",
+      "check": "A Zilliz collection for production files with the same schema and indexes as `files`; the collection name comes from an env variable (default `files`), so staging is unchanged."
+    },
+    {
+      "id": "d4",
+      "check": "hulft.app is bought through Vercel (price shown and the user's yes first; $9.99 first year, $15 renewal on 2026-11-21) and serves the production deployment over HTTPS; sllaw.vercel.app redirects to it."
+    },
+    {
+      "id": "d5",
+      "check": "A Clerk production instance on hulft.app (its DNS records verified, no development banner); sign-up and sign-in work there, with its webhook writing users and workspaces to sllaw-prod. The existing Clerk development instance stays for local dev and previews, with its webhook writing to staging."
+    },
+    {
+      "id": "d6",
+      "check": "Vercel Production variables point at the production database, bucket, collection, token and Clerk keys; Development and Preview still point at staging and the Clerk development instance. The law corpus (ETL_DATABASE_URL, law bucket, Zilliz `chunks`) stays shared and read-only. New sign-ups on production get the Free plan (10 messages a day, $0.20 a day, $2 a month)."
+    },
+    {
+      "id": "d7",
+      "check": "In a headed browser on https://hulft.app: sign up as a new user, create a case, upload a text PDF (Ready), ask a question; the answer cites a law section and the file. The rows are in sllaw-prod only (staging's counts unchanged), the file in the production bucket, its vectors in the production collection. The same steps on local dev land in staging only."
+    },
+    {
+      "id": "d8",
+      "check": "Terms of Service at /terms and a Privacy Policy at /privacy on hulft.app, linked from the site footer and the sign-up page, each with an effective date. Terms say at least: Hulft is a research tool, not legal advice, and the lawyer stays responsible for anything filed or advised; AI answers can be wrong and must be checked against the cited source; the Free plan is provided as is, with its limits, and may change or end; a cap on liability and exclusion of indirect loss as far as Sri Lankan law allows; acceptable use (lawful legal work, no misleading a court, no abuse, scraping or attacking the service); the user owns their files and Hulft uses them only to answer them; termination; Sri Lankan law and courts. Privacy says: what is collected (account, case facts, files, chats, usage), why, which providers process it and where (Vercel, Neon Singapore, Cloudflare R2, Zilliz, Clerk, the AI model and OCR providers through AI Gateway), whether providers train on it (as each provider's own terms say), how long it is kept, deletion (deleting a case deletes its files), and the user's rights under the Personal Data Protection Act No. 9 of 2022."
+    },
+    {
+      "id": "d9",
+      "check": "Sign-up on hulft.app cannot finish without accepting the Terms and Privacy Policy; the acceptance (user, document version, time) is stored in sllaw-prod. Every Sri Lankan law the pages rely on (Personal Data Protection Act No. 9 of 2022 and its amendments, Consumer Affairs Authority Act, Electronic Transactions Act) is checked as in force today in the corpus and cited in the brief's progress, with each provider's data and training terms read from its own site; what was not checked is written down."
+    },
+    {
+      "id": "d10",
+      "check": "Guards and map: `.claude/agent-db.json` names sllaw-prod; the guard asks before SQL or migrations against sllaw-prod and refuses running the app, evals or migrations from a brief branch pointing at it, with cases in test_guard.py. CLAUDE.md (map, rules: dev and production are no longer one database), app/CLAUDE.md (env), docs/APP.md and .env.example say how it is now; #38 step 1 ticked."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "s1",
+      "steps": "A lawyer opens hulft.app, signs up, creates a case for a lease dispute, uploads the lease agreement and asks whether the landlord can evict without notice.",
+      "expect": "No development banner; the file reads Ready, the answer cites the Act's section and the lease page; everything they made lives only in the production database, bucket and collection."
+    },
+    {
+      "id": "s2",
+      "steps": "We upload a test file and chat on local dev (or a preview).",
+      "expect": "Nothing appears in production: a search in a production case never finds the test file, and production's user, file and chat counts don't change."
+    },
+    {
+      "id": "s3",
+      "steps": "An agent runs a new migration on its agent/<slug> branch and on staging.",
+      "expect": "Production's schema is unchanged until the migration is run against sllaw-prod, and the guard asks first."
+    },
+    {
+      "id": "s4",
+      "steps": "A lawyer reads the Terms before signing up and asks: if Hulft gives a wrong section and I rely on it, who is responsible? Are my client's files used to train AI?",
+      "expect": "The Terms say plainly that the lawyer checks every answer against its cited source and is responsible for their advice, with liability capped; the Privacy Policy says who processes the files, where, and whether any provider trains on them, matching the providers' own terms."
+    }
+  ],
+  "out_of_scope": [
+    "Promoting the Free plan (channel, brand page, posts): its own brief after this one.",
+    "Any paid tier (Neon, Zilliz, Clerk, Vercel): free plans only (user, 2026-11-21).",
+    "Corpus releases with stable chunk ids (#38 step 2) and pgvector replacing Zilliz (#38 step 3).",
+    "A Neon branch per PR preview.",
+    "Moving staging out of us-east-1.",
+    "Backups beyond Neon's own free restore window.",
+    "Copying anyone from today's database into production: it starts empty (user: no real lawyers are in it).",
+    "A separate AI Gateway key for production (usage_events records spend per environment).",
+    "A data processing addendum for firms.",
+    "Registering a business or company as operator (user chose 'Hulft' for now).",
+    "A Sri Lankan lawyer's review of the drafts (user: ship the drafts)."
+  ],
+  "decisions": [
+    {
+      "date": "2026-11-10",
+      "note": "From prod-split (dropped, user): production is a new Neon project sllaw-prod in Singapore; today's sllaw-app becomes staging and stays in us-east-1; agent/<slug> branches stay off staging; only the app database splits, the corpus stays shared and read-only; previews use staging; production gets its own Cloudflare token, AI Gateway as is."
+    },
+    {
+      "date": "2026-11-21",
+      "note": "Revive prod-split before opening the Free plan to the public (user). Domain hulft.app via Vercel ($9.99 first year, $15 renewal, Vercel price lookup 2026-11-21); hulft.com taken, hulft.law needs a lawyer's credentials, hulft.lk (LKR 5,000 a year, domains.lk) and hulft.ai ($160) passed over for cost (user: '.app is cheaper'). This replaces the shared Clerk instance of 2026-11-10 with a Clerk production instance on hulft.app."
+    },
+    {
+      "date": "2026-11-21",
+      "note": "Free tiers only (user: 'free tier still too much allocation'); production starts empty (user: no real lawyers in today's database)."
+    },
+    {
+      "date": "2026-11-21",
+      "note": "Legal pages folded into this brief (user). Operator named as 'Hulft' only, no registered entity (user); risk told to the user: 'Hulft' is not a legal person, so a court would likely treat the user personally as the party, and the liability cap protects less than a company's would. Drafts ship without a lawyer's review (user); risk told: nobody qualified has checked them, reduced by checking each law relied on in the corpus."
+    },
+    {
+      "date": "2026-11-21",
+      "note": "Build order: the legal pages (UI) and docs first, infrastructure after (user: 'start with ui and docs')."
+    }
+  ],
+  "progress": [
+    {"date": "2026-11-21", "note": "Scoped with the user and agreed; issue #86; branch app/prod-infra off origin/main; Neon branch agent/prod-infra (.env.local points at it, production kept as .env.main). Build starts with the legal pages and docs (d8, d9)."},
+    {"date": "2026-11-21", "note": "d9 law check, asked in Hulft production (test account): PDPA chat 5c5343c5 (Act No. 9 of 2022 as amended by No. 22 of 2025: s.11 + Schedule V item 1 (a)-(m) notice contents, item 6(d) privilege exemption; rights ss.13-18, answer within one month extendable to three, free (2025 Act s.4); appeal s.19 then CA in 30 days; s.26 replaced by 2025 Act s.10: transfers allowed when Parts I-II and ss.20-25 complied with, Authority directive instruments, or 26(3)(a) explicit consent after being told the risks / (b) contract necessity; s.1(3) as substituted: other provisions commence by Minister's Gazette Order). NOT checked: whether that Order has been made (not in the corpus), so the pages comply as if in force. Contract chat ce6ec237: ETA No. 19 of 2006 ss.11, 17 (unamended by No. 25 of 2017) make a tick-box acceptance a contract; Dwellco Developments SC/CHC APPEAL/23/2013 (06.02.2026) p.8: bound by terms reasonably brought to notice; Unfair Contract Terms Act No. 26 of 1997 ss.2-3, 10 (reasonableness, cap judged by resources/insurance, burden on us; read from the Tamil text only, Sinhala prevails s.12: not checked against Sinhala); CAA Act No. 9 of 2003 s.75 consumer needs consideration (a free service is likely outside; paid plans bring s.32 due care and skill, s.30 misleading conduct), Special Direction No. 91 (Gazette 2332/15, 17.05.2023) clear terms for e-commerce. Not checked: any judgment on online terms specifically, the Computer Crimes Act, the Online Safety Act."},
+    {"date": "2026-11-21", "note": "d9 providers, read on their own sites 2026-11-21 (haiku research agent): Vercel AI Gateway keeps no prompts/answers, no training (docs/ai-gateway zdr, disallow-prompt-training, faq); DeepInfra Terms s.7(b) (Oct 15 2026) no training, no retention, privacy policy: processed in the US; DeepSeek's own API: privacy policy (Feb 10 2026) stores personal data in the PRC and trains on it, API terms silent, so it cannot stay a fallback if the policy is to say no provider trains (user decision pending); Gemini API paid terms (Mar 23 2026) no training, logs 55 days; Workers AI no training, zero retention (2026-10-16); TypeSafe Jev privacy policy: no training, US; Clerk DPA processor (account info also as controller); Neon DPA page, Cloudflare DPA v6.4, Zilliz privacy (processor). Not read: DeepInfra/Neon/Zilliz DPAs, R2-specific page, Gemini 3 Flash pages. Store locations from env: Zilliz AWS eu-central-1; production Neon Singapore (d1)."},
+    {"date": "2026-11-21", "note": "d8/d9 code: /terms and /privacy rewritten (components/public/legal.tsx frame, effective date from LEGAL_VERSION in services/accounts.ts); users.legal_accepted_at + legal_version (migration 0011_legal_acceptance, run on agent/prod-infra); the Clerk webhook stores Clerk's legal_accepted_at with the version (unit test accounts.test.ts). Needs: Clerk 'require express consent to legal documents' switched on in each instance's dashboard with the two URLs; privacy@hulft.app must exist (d4 domain). Next: walk the pages and a sign-up, then infrastructure."},
+    {"date": "2026-11-21", "note": "Pages reviewed by Hulft itself (user asked), production, test account. Round 1: Terms chat 124a9ffe, Privacy chat abf27db8. Accepted and applied: UCTA death/personal-injury carve-out heads the liability clause; 'relying without checking' dropped as an excluded head; indemnity excludes our own negligence; Free-plan changes have stated grounds and 30 days' notice; acceptance record + severability clause; controller/processor split (Hulft controller of account data, processor of client data, ss.21, 56); special categories named; Schedule I basis per purpose and the legitimate interest stated; no consent relied on; further-processing promise (Sch. V item 2); s.26(3)(b) for own data and s.26(1) as processor for client data, replacing 'you agree when you sign up'; DPO line as an s.20 assessment; s.18 threshold quoted; s.14(1)/(2) split; s.17(2) refusal grounds; 6-year usage retention replaced by deletion with the account; provider promises tied to their terms as read on 2026-11-21; 'never shown to other users' corrected (case members see a case). Rejected, with reason: '21 working days' and 'a fee may be charged' (the review applied s.17 before the 2025 Act; chat 9de3d72c quotes s.17(1), (1A)-(1c), (6) as replaced by Act No. 22 of 2025 s.4: one month extendable to three, free unless Authority rules); a separate s.26(3)(a) consent step (not needed once (3)(b) and (1) are the grounds); insurance and a full DPA (cost; out of scope). Hulft also mis-cited the CBSL Financial Consumer Protection Regulations as the CAA e-commerce direction, and its UCTA section numbers differ between chats (the Act is in Tamil only in the corpus). Round 2 (both pages, chat fa91b05a): 'Nothing left in these documents is a serious legal risk'; applied its two medium points (breach notice split by role, s.23; a processing-terms paragraph with the s.21(1)(b) particulars and s.22 duties); the LKR 10,000 cap (low-medium: s.10(4) reasonableness) left to the user. Not checked: s.23's own text, the UCTA's English text."},
+    {"date": "2026-11-22", "note": "CORRECTION: the round-2 review (chat fa91b05a) had 0 citations (33 tool calls, no [[id]] in the stored message), so its 'no serious risk' verdict is withdrawn; the user caught it. Fixed in the product by uncited-answers (#87, PR #88, merged). The same round-2 question re-asked on the fixed prompt (chat 459ada69 on agent/uncited-answers, since deleted; 25 citations checked, 5 not verified) said 'three serious risks remain'. Its points, cited to PDPA s.17 (as replaced, 2025 Act s.4), s.20 (2025 Act s.7), s.23(1)-(2), s.26 (2025 Act s.10): (1) client-data transfers: the processor route is not a safe harbour, the controller (the lawyer) picks the s.26 ground; applied: s.6 now says the ground is the lawyer's, we keep s.26(1) for our part and adopt s.26(2) instruments when specified (none found as at 2026-11-21). Rejected its 'do not transfer file data until s.26(2) instruments exist' (no directive has been issued, so it would stop the service). (2) rights: reasons for an extension, the full s.17(2) refusal list, reasons unless a written law prohibits, fee only under Authority rules with amount and reason; applied. Its proposed line on s.12 records and s.24 impact assessments is a promise of work: left to the user. (3) breach: s.23 rules not yet made; applied (and we tell the user until they are). (4) DPO: assessed under s.20(1), reviewed on change, s.20(4) publish and notify; applied. (5) the LKR 10,000 cap: still the user's call. Next: the user's answers (cap, DeepSeek fallback, ss.12/24 line, Clerk consent switch), then a sign-up walk, then infrastructure."}
+  ]
+}

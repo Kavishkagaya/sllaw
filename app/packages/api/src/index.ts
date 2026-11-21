@@ -305,6 +305,7 @@ function removed(r: "removed" | "busy" | null, busy = FILE_BUSY) {
 export type AppRouter = typeof appRouter;
 export const createCaller = createCallerFactory(appRouter);
 export type { ChatMessage, FileEvent, FileStatus, FileStreamEvent, StepStatus } from "@sllaw/services";
+export { LEGAL_VERSION } from "@sllaw/services";
 export { chatRoute } from "./chat";
 export { createContext } from "./trpc";
 export { clerkWebhook } from "./webhooks";
