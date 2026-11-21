@@ -12,6 +12,17 @@ import {
   workspacesOf,
 } from "@sllaw/db";
 
+/** The Terms of Service and Privacy Policy in force: their effective date, shown on /terms and /privacy and stored
+ *  with each acceptance. Changing either page's text means a new date here (and a new acceptance at next sign-in,
+ *  when that is built). */
+export const LEGAL_VERSION = "2026-11-21";
+
+/** Clerk's consent tick (ms since epoch, null when the user never ticked it) as our acceptance row fields. */
+export function legalAcceptance(acceptedAtMs: number | null | undefined) {
+  if (!acceptedAtMs) return { legalAcceptedAt: null, legalVersion: null };
+  return { legalAcceptedAt: new Date(acceptedAtMs), legalVersion: LEGAL_VERSION };
+}
+
 const fullName = (first: string | null, last: string | null) => [first, last].filter(Boolean).join(" ") || null;
 const role = (clerkRole: string) => clerkRole.replace(/^org:/, ""); // org:admin -> admin
 
@@ -23,7 +34,13 @@ export async function syncClerkEvent(evt: WebhookEvent) {
     case "user.updated": {
       const u = evt.data;
       const email = u.email_addresses.find((e) => e.id === u.primary_email_address_id)?.email_address ?? null;
-      await upsertUser({ clerkId: u.id, email, name: fullName(u.first_name, u.last_name), imageUrl: u.image_url });
+      await upsertUser({
+        clerkId: u.id,
+        email,
+        name: fullName(u.first_name, u.last_name),
+        imageUrl: u.image_url,
+        ...legalAcceptance(u.legal_accepted_at),
+      });
       break;
     }
     case "user.deleted":

@@ -78,6 +78,13 @@
       "when": 1794453946358,
       "tag": "0010_spend_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795246686664,
+      "tag": "0011_legal_acceptance",
+      "breakpoints": true
     }
   ]
 }
