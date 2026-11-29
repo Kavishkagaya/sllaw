@@ -1,9 +1,10 @@
 "use client";
-// Just after sign-up Clerk's webhook may not have made the account yet: say so and look again every 2 s, rather
-// than show a server error (semantic validation, onboarding, 2026-11-14).
-import { Loader2 } from "lucide-react";
+// Just after sign-up Clerk's webhook may not have made the account (or its workspace) yet: the signed-in layout shows
+// this full screen instead of the page and asks again every 2 s; once the account is there the same URL renders
+// (signup-pending #97). The mark builds itself in a loop: columns rise, the pivot sets, the beam drops on and weighs.
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { MarkParts } from "@/components/brand";
 
 export function AccountPending() {
   const router = useRouter();
@@ -12,8 +13,17 @@ export function AccountPending() {
     return () => clearInterval(t);
   }, [router]);
   return (
-    <p className="flex items-center gap-2 text-sm text-muted-foreground">
-      <Loader2 className="size-4 animate-spin" /> Setting up your account…
-    </p>
+    <div className="dots fixed inset-0 z-50 flex flex-col items-center justify-center gap-8 bg-background px-6">
+      <div className="relative grid place-items-center">
+        <div aria-hidden className="mark-glow absolute size-48 rounded-full bg-primary/15 blur-3xl" />
+        <svg viewBox="0 0 96 96" aria-hidden className="mark-build relative size-28 fill-current text-primary">
+          <MarkParts />
+        </svg>
+      </div>
+      <div className="text-center" role="status">
+        <p className="text-xl font-semibold tracking-tight">Setting up your office…</p>
+        <p className="mt-1.5 text-sm text-muted-foreground">This takes a few seconds.</p>
+      </div>
+    </div>
   );
 }

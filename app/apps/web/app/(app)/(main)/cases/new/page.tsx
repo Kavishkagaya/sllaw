@@ -1,16 +1,12 @@
-import { AccountPending } from "@/components/account-pending";
 import { NewCase } from "@/components/new-case";
 import { PageHeader } from "@/components/page-header";
 import { serverApi } from "@/trpc/server";
 
 // New case, and a new lawyer's first screen after sign-up (no profile questions: docs/features/onboarding.json).
 export default async function NewCasePage() {
-  // a new lawyer lands here straight from sign-up, maybe before the account is synced: wait for it
-  const cases = await (await serverApi()).case.list().catch((e: { code?: string }) => {
-    if (e?.code === "PRECONDITION_FAILED") return null;
-    throw e;
-  });
-  const first = !cases?.length;
+  // a new lawyer lands here straight from sign-up; the signed-in layout waits for the account first
+  const cases = await (await serverApi()).case.list();
+  const first = !cases.length;
   return (
     <div className="flex h-full flex-col">
       <PageHeader crumbs={[{ label: "Cases", href: "/cases" }, { label: "New case" }]} />
@@ -23,7 +19,7 @@ export default async function NewCasePage() {
             Tell us about it in your own words, or drop its files. We read them, you check what we found, and the case
             opens with a first brief.
           </p>
-          {cases ? <NewCase /> : <AccountPending />}
+          <NewCase />
         </div>
       </main>
     </div>
