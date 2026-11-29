@@ -118,6 +118,9 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
   undo, history or other "just in case" extras (they come back when a user asks). The smallest change that works:
   one line where one line does it, not a new module, option or abstraction. One path for one kind of thing: a model
   call is a model call wherever it starts (metered, priced and checked the same way), no per-caller special case.
+- **Hulft is Free-tier only until it has a user base** (user, 2026-11-29): until then, legal pages, pricing and plan
+  questions get a short answer and a default, not a legal analysis or a list of risks; nothing is written for paid
+  plans until the user opens one.
 - **Shared UI state lives in a zustand store** (`apps/web/stores/`, user 2026-11-15): state another component reads
   or that must survive leaving the page (a chat's draft, playbook, open citation; uploads) goes in a store, keyed per
   chat or upload; a menu's open, a hover or a form being typed stays in `useState`.

@@ -18,6 +18,7 @@ CASES = [
     ("gh pr merge 41", "deny"),
     ("agent-browser open http://localhost:3000", "deny"),
     ("agent-browser --headed open http://localhost:3000", None),
+    ("agent-browser --cdp 9222 open https://www.linkedin.com/messaging/", None),
     ("agent-browser snapshot", None),
     ("pip install torch", "ask"),
     ("/var/tmp/e19309/bin/uv pip install vllm", "ask"),
@@ -214,6 +215,12 @@ with tempfile.TemporaryDirectory() as d:
     cases += [("brief: dev on branch", run("pnpm dev"), None),
               ("brief: migrate on branch", run("pnpm --filter @sllaw/db migrate"), None),
               ("brief: inline prod url", run(f"DATABASE_URL={prod} pnpm --filter @sllaw/db migrate"), "deny")]
+    live = f"postgresql://u:p@{cfg['prod_endpoint']}-pooler.x.neon.tech/app"
+    cases += [("sllaw-prod: migrate asks", run(f"DATABASE_URL={live} pnpm --filter @sllaw/db migrate"), "ask"),
+              ("sllaw-prod: dev refused", run(f"DATABASE_URL={live} pnpm dev"), "deny"),
+              ("sllaw-prod: sql asks", (lambda r: r[0] if r else None)(decide({
+                  "tool_name": "mcp__claude_ai_Neon__run_sql",
+                  "tool_input": {"project_id": cfg["prod_project_id"], "branch_id": "br-x"}})), "ask")]
     nb = lambda tool, **kw: (lambda r: r[0] if r else None)(decide({"tool_name": tool, "tool_input": kw}))  # noqa: E731
     cases += [("delete main branch", nb("mcp__claude_ai_Neon__delete_branch", branch_id=cfg["main_branch_id"]), "deny"),
               ("delete agent branch", nb("mcp__claude_ai_Neon__delete_branch", branch_id="br-agent-1"), None),
