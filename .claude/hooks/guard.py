@@ -223,7 +223,7 @@ def app_db(cmd, cwd):
         return None
     inline = re.search(r"\bDATABASE_URL=(\S+)", cmd)
     url = inline.group(1) if inline else db_url_of(top)
-    # 2026-11-29 (prod-infra): production is its own project, sllaw-prod. Nothing local runs against it; a migration
+    # 2026-11-29 (prod-infra): production is its own project, hulft-prod. Nothing local runs against it; a migration
     # there asks, as the last step before a release that needs it.
     if cfg.get("prod_endpoint") and cfg["prod_endpoint"] in url:
         if migrates:

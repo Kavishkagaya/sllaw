@@ -1,12 +1,12 @@
 {
-  "_about": "The app database agents must not test on, and where their own branches come from (CLAUDE.md, Rules: agent databases). Read by .claude/hooks/guard.py and session_start.py. sllaw-prod (prod-infra, 2026-11-29) is production: agents never run the app or evals on it, and a migration there asks.",
+  "_about": "The app database agents must not test on, and where their own branches come from (CLAUDE.md, Rules: agent databases). Read by .claude/hooks/guard.py and session_start.py. hulft-prod (prod-infra, 2026-11-29) is production: agents never run the app or evals on it, and a migration there asks.",
   "neon_project": "sllaw-app",
   "project_id": "round-breeze-91541651",
   "main_branch_id": "br-fancy-pond-b7nwgfa7",
   "main_endpoint": "ep-misty-brook-b7l8tv9y",
   "database": "app",
   "branch_prefix": "agent/",
-  "prod_project": "sllaw-prod",
+  "prod_project": "hulft-prod",
   "prod_project_id": "bold-glade-96923547",
   "prod_endpoint": "ep-billowing-leaf-bih0hssw"
 }
