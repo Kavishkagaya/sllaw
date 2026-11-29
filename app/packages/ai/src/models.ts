@@ -14,8 +14,10 @@ export const taskModel = (task: Task) => tasks[task];
 
 // Pinned providers, in order: each keeps its own prompt cache, and the gateway spread calls over ~20 hosts. The
 // endpoint list prices are not what is billed (deepseek billed 2x its list): picked on the 9-question eval
-// (PIPELINE.md, 2026-10-20). deepinfra $0.017, median 21 s; deepseek $0.094, 36 s, kept as the fallback.
-const PROVIDERS = process.env.MODEL_PROVIDERS?.split(",") ?? ["deepinfra", "deepseek"];
+// (PIPELINE.md, 2026-10-20). deepinfra $0.017, median 21 s. Fallbacks (user, 2026-11-29: US only, never DeepSeek's
+// own API, which stores in China and may train): fireworks, togetherai, both US, zero retention and no training in
+// the gateway's endpoint list (2026-11-29), $0.30/$1.20 per M tokens list.
+const PROVIDERS = process.env.MODEL_PROVIDERS?.split(",") ?? ["deepinfra", "fireworks", "togetherai"];
 
 // the provider's stream part and usage, as the middleware sees them (ai does not export their names)
 type DoStream = Parameters<NonNullable<LanguageModelMiddleware["wrapStream"]>>[0]["doStream"];

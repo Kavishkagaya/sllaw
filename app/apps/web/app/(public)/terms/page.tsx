@@ -48,13 +48,14 @@ export default function Terms() {
         </ul>
       </Section>
 
-      <Section n={3} title="Answers can be wrong: check the source">
+      <Section n={3} title="Use Hulft at your own risk">
         <p>
           Answers are produced by artificial intelligence and can be incomplete, out of date or wrong, even when they
           look certain. Our collection of laws and judgments is not complete (for example, judgments are included from
           2021 on, and recent amendments or gazettes may be missing). Every answer links to the text it relies on:{" "}
           <strong>read the cited text, and check anything you rely on against the official source</strong>, before you
-          use it in advice, a pleading or a submission.
+          use it in advice, a pleading or a submission. <strong>You use Hulft and its answers at your own risk.</strong>{" "}
+          What you advise, file or argue is your own professional judgement and your responsibility, not ours.
         </p>
       </Section>
 
@@ -146,13 +147,13 @@ export default function Terms() {
             under the Unfair Contract Terms Act No. 26 of 1997).
           </li>
           <li>
-            Subject to that, we are not liable for indirect or consequential loss, including lost profits, fees or
-            clients, harm to reputation, or loss of data.
+            Subject to that, we are not liable for any loss that comes from an answer, a citation or anything else Hulft
+            shows, including an answer that is wrong, incomplete or out of date, or from relying on it without checking
+            the source.
           </li>
           <li>
-            Subject to that, our total liability to you for everything arising from Hulft is limited to the greater of
-            the amount you paid us in the 12 months before the claim and LKR 10,000. We set this limit because Hulft is
-            free and every answer shows its source for you to check.
+            Subject to that, we are not liable for any other loss arising from Hulft either, including lost profits,
+            fees or clients, harm to reputation, loss of data, or the service being unavailable.
           </li>
         </ul>
       </Section>
