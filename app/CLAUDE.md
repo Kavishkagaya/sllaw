@@ -31,7 +31,12 @@ usage: imported by ai, search, extract, services (it imports nothing of ours)
 office: imported by db, ai, services, api, apps/web (pure: the case office's schema and operations; imports nothing of ours)
 ```
 
-- **`db`**: the app's own database (`DATABASE_URL`: database `app` in Neon sllaw-app; the retired v1 corpus `neondb` beside it was dropped 2026-11-18):
+- **`db`**: the app's own database (`DATABASE_URL`: database `app`; production in Neon hulft-prod, staging, previews
+  and local dev in Neon sllaw-app and its `agent/<slug>` branches, 2026-11-29; the retired v1 corpus `neondb` was dropped 2026-11-18).
+  Per-environment too: `R2_FILES_BUCKET` (hulft-files / sllaw-files) with its own token, `ZILLIZ_FILES_COLLECTION`
+  (files_prod / files), the Clerk keys (production instance on hulft.app / development). Shared and read-only: the
+  corpus (`ETL_DATABASE_URL`, `R2_LAW_*`, Zilliz `chunks`). A new migration runs on sllaw-app main before its merge and
+  on hulft-prod before the promotion that needs it (the guard asks).
   drizzle schema, client, and every query on it. Nothing else.
   Migrations: `pnpm --filter @sllaw/db generate` / `migrate`.
 - **`etl_db`**: the corpus: schema `kb` in the ETL's state database (`ETL_DATABASE_URL`, Neon sllaw-etl): schema,

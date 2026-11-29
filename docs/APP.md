@@ -226,6 +226,26 @@ in v1; an entity graph can be built later from the same per-file JSON.
   images; vision models tested: Qwen 3.8 27B EN 0, SI 25%, TA 3.3%; Mistral Small 3.1 EN 0, SI 41%, TA 2.7%. Not run:
   Kimi K2.6 (not on the Workers Free plan), Llama 3.2 Vision (needs accepting Meta's licence), Moondream 3.1 (wants
   binary image input; untried), Clef / Clairic (decision and extraction models, not transcription).
+- **Cloud Vision OCR test (2026-11-17, laptop, 8 of the 1,000 free pages):** `DOCUMENT_TEXT_DETECTION` with an API key,
+  on fresh synthetic plaint pages made the same way (normal ~1050 px wide JPEG 60, hard ~525 px JPEG 35; not the
+  2026-11-16 pages, which were not kept). CER normal / hard: EN 0 / 12.4%, SI 0.62% / 20.7%, TA 0.94% / 12.8%.
+  Normal pages keep every name, address, amount and date, but read the Latin prefix in a Sinhala or Tamil line wrong
+  (`DMR/04471/2026` -> `III/...`, `000/...`), with the hint `[si]` or `[si, en]` alike. Hard pages fail in the
+  dangerous way: EN 2026 -> 2025, 42/3 -> 420, last line cut off; SI amount 2,450,000 -> 2400 0004, case number and
+  address garbled, and නොවීය dropped its නො ("no payment was made" -> "payment was made"); TA amount -> 2000வு.
+  So Vision is well behind Gemini 3 Flash (hard: EN 0, SI 0.60%, TA 0.47%), free for 1,000 pages a month, then $1.50
+  per 1,000, about what Gemini 3 Flash costs us (~$1.40). A key from AI Studio is blocked for Vision
+  (`API_KEY_SERVICE_BLOCKED`) until Cloud Vision is added to the key's API restrictions. Script: session scratchpad
+  (`ocr/vision_test.py`), not kept. **Decided (user, 2026-11-17): keep Gemini 3 Flash; Vision not wired.**
+- **Production and staging (prod-infra #86, 2026-11-29):** production is hulft.app (bought in Vercel, $9.99 first year,
+  $15 renewal): Neon hulft-prod (Singapore, free), R2 hulft-files (APAC, CORS PUT from https://hulft.app only; token
+  `hulft-prod: R2 hulft-files`, and `hulft-prod: Workers AI` for embeddings), Zilliz `files_prod`, Clerk production
+  instance (Frontend API clerk.hulft.app; legal consent required; first organization created automatically). Staging
+  is staging.hulft.app (Vercel Preview of `main`, Preview variables: sllaw-app, sllaw-files, `files`, Clerk dev);
+  sllaw.vercel.app redirects 308 to hulft.app. Releases: a merge to main deploys staging only (Vercel's production
+  branch is `production`, never pushed); hulft.app changes when the latest staging build is promoted by hand, which
+  Vercel rebuilds with the Production variables (docs: promote-preview-to-production). No custom environment: paid
+  (user). The law corpus is one shared copy. Not checked: whether promotion works on the Hobby plan (the docs don't say).
 - **Files bucket `sllaw-files` (user, 2026-10-26):** R2, private, location APAC, created 2026-10-26 apart from the
   ETL's `sllaw`. No public access: r2.dev URL disabled, no custom domain; checked 2026-10-26: an unsigned GET is
   refused (400), r2.dev 401, signed GET and PUT 200. Reached only by signed URLs for one file (15 min). CORS: PUT with
@@ -416,7 +436,9 @@ in v1; an entity graph can be built later from the same per-file JSON.
   upserts both and event order does not matter. `signedUser` turns the Clerk session into our account (user, their
   workspaces, the active one = Clerk's active org); `user.me` returns it. A user deleted in Clerk leaves their cases
   with `created_by` null. The app database is `app` in Neon sllaw-app (created 2026-10-18), beside the corpus
-  (`neondb`); both share the branch's 512 MB (corpus 179 MB that day). Check: `pnpm --filter @sllaw/services check-accounts`.
+  (`neondb`); both share the branch's 512 MB (corpus 179 MB that day). 2026-11-18: the app reads the corpus from
+  schema kb in sllaw-etl (`ETL_DATABASE_URL`); `neondb` here, the retired v1 copy (238 MB, read by nothing), was
+  dropped (user); the project limit is now 1 GB. Check: `pnpm --filter @sllaw/services check-accounts`.
 - **Auth: Clerk, multi-user workspaces from the start** (Clerk Organizations). Sign-up creates the user's
   workspace; all data is keyed by `workspace_id`, with members and roles in the model. v1 only hides inviting
   members, so opening it later is a UI change.
