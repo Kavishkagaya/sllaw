@@ -176,6 +176,15 @@ def release_gate(cmd, cwd):
         # deployment, not a commit, so it also asks: the user confirms it is the latest staging build (security H1).
         return promote_gate(where) or ("ask", "Promoting to hulft.app (production). Is this the latest staging build "
                                        "of main? The guard checked origin/main's code was validated, not the URL.")
+    elif has(cmd, GH_RUNS_WORKFLOW):
+        # 2026-11-29 (user, ci-release #90): production releases go through the release workflow; the gate is the
+        # user's approval in GitHub's `production` environment. The agent's gh holds the user's token, which can also
+        # approve, so starting any workflow (by name or id), re-running one, or answering an approval asks (security H1).
+        return "ask", ("This starts, re-runs or approves a GitHub workflow (the release migrates hulft-prod and promotes "
+                       "to hulft.app). Needs the user's yes.")
+    elif has(cmd, GH_SETTINGS_WRITES) or has(cmd, GH_API_SETTINGS) and has(cmd, GH_API_WRITE):
+        return "ask", ("This changes GitHub's release environments, secrets, variables, Actions permissions or branch "
+                       "protection. Needs the user's yes.")
     elif has(cmd, r"\bvercel\b.*\b(rollback|alias|redeploy)\b"):
         return "ask", "This changes what hulft.app serves (rollback, alias or redeploy). Needs the user's yes."
     elif has(cmd, VERCEL_SHELL_WRITES):
@@ -293,6 +302,17 @@ def app_db(cmd, cwd):
 
 
 VERCEL_READS = r"__(get_|list_|search_|filter_|aggregate_|count_|web_fetch_vercel_url$|open_deployments$)"
+# GitHub Actions (ci-release #90, security H1 M1): what starts or approves a workflow, and what changes its settings.
+# `\bgh\b.*` and not `gh\s+`: global flags (-R o/r, --repo) may come before the subcommand (round 2). Any GraphQL
+# mutation, or a query read from a file the guard can't see, asks: approveDeployments is one (round 2).
+GH_RUNS_WORKFLOW = (r"\bgh\b.*\b(workflow\s+(run|enable)|run\s+rerun)\b"
+                    r"|\bgh\b.*\bapi\b.*(/dispatches|/pending_deployments|/rerun|/approve)\b"
+                    r"|\bgh\b.*\bapi\b.*\bgraphql\b.*(\bmutation\b|=@|--input\b)")
+GH_SETTINGS_WRITES = r"\bgh\b.*\b((secret|variable)\s+(set|delete|remove)|ruleset\s+(create|edit|delete))\b"
+GH_API_SETTINGS = (r"\bgh\b.*\bapi\b.*(/environments\b|/actions/(secrets|variables|permissions)\b|/branches/[^/\s]+/"
+                   r"protection\b|/rulesets\b|/collaborators\b|/hooks\b|/keys\b)")
+GH_API_WRITE = r"(?i)(\s(-X|--method)[=\s]*['\"]?(?!GET\b)[A-Z]+|\s(-f|-F)\S*|\s(--field|--raw-field|--input)\b)"
+
 VERCEL_SHELL_WRITES = (r"\bvercel\b.*\b(env\s+(add|rm|remove|update)|(domains|dns|certs)\s+(add|rm|remove|buy|move|"
                        r"transfer-in|issue)|project\s+(add|rm|remove)|git\s+(connect|disconnect)|teams\s+\w+)\b"
                        r"|\bvercel\b.*\bapi\b.*(-X|--method)\s*(POST|PATCH|PUT|DELETE)\b")

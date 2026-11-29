@@ -243,9 +243,19 @@ in v1; an entity graph can be built later from the same per-file JSON.
   instance (Frontend API clerk.hulft.app; legal consent required; first organization created automatically). Staging
   is staging.hulft.app (Vercel Preview of `main`, Preview variables: sllaw-app, sllaw-files, `files`, Clerk dev);
   sllaw.vercel.app redirects 308 to hulft.app. Releases: a merge to main deploys staging only (Vercel's production
-  branch is `production`, never pushed); hulft.app changes when the latest staging build is promoted by hand, which
+  branch is `production`, never pushed); hulft.app changes when the latest staging build is promoted, which
   Vercel rebuilds with the Production variables (docs: promote-preview-to-production). No custom environment: paid
   (user). The law corpus is one shared copy. Not checked: whether promotion works on the Hobby plan (the docs don't say).
+- **CI releases (ci-release #90, 2026-11-29):** GitHub Actions, `.github/workflows`. `checks` (biome, typecheck, unit
+  tests) on every PR; `staging` migrates sllaw-app main on every push to main (GitHub environment `staging`, secret
+  `DATABASE_URL`, main only); `release` (workflow_dispatch, main only) runs checks, then in environment `production`
+  (required reviewer: the owner; secrets `DATABASE_URL` = hulft-prod, `VERCEL_TOKEN`; variables `VERCEL_ORG_ID`,
+  `VERCEL_PROJECT_ID`) waits up to 15 min for staging's deployment of `github.sha` (`/v7/deployments?sha=`, filtered on
+  `meta.githubCommitRef == main`, target not production) to be READY, migrates hulft-prod, `vercel@64.5.0 promote
+  --yes --timeout=10m`, and checks hulft.app's alias now points at a deployment of that commit (`/v4/aliases/hulft.app`
+  → `/v13/deployments/<id>` meta.githubCommitSha). Actions pinned by commit SHA. Biome skips drizzle's generated
+  `migrations/meta` (it failed the full `pnpm check` on formatting). Measured 2026-11-29 (read-only, local token): the
+  sha filter returns nothing for an unknown commit; main's 9e4ac0a5 staging build READY; hulft.app was at 69db34fd.
 - **Files bucket `sllaw-files` (user, 2026-10-26):** R2, private, location APAC, created 2026-10-26 apart from the
   ETL's `sllaw`. No public access: r2.dev URL disabled, no custom domain; checked 2026-10-26: an unsigned GET is
   refused (400), r2.dev 401, signed GET and PUT 200. Reached only by signed URLs for one file (15 min). CORS: PUT with

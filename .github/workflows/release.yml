@@ -1,0 +1,86 @@
+# Release to production (ci-release #90): started by hand on main, approved by the owner in the `production`
+# environment. Checks, then staging's Vercel build of this commit must be Ready, then hulft-prod is migrated, then that
+# build is promoted to hulft.app (Vercel rebuilds it with the Production variables). A failed step stops the rest; no
+# automatic rollback (Neon's restore history is the safety net).
+name: release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  main-only:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse any ref but main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::release runs on main only (got $GITHUB_REF)"; exit 1
+          fi
+  checks:
+    needs: main-only
+    uses: ./.github/workflows/checks.yml
+  release:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    # VERCEL_TOKEN is given only to the three steps that call Vercel, never to install or migrate (security M2).
+    env:
+      SHA: ${{ github.sha }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The CLI promote rebuilds a preview with the Production variables (the REST promote does not rebuild). Pinned,
+      # installed first (before the app's install and the migration run), outside the app, with no install scripts and
+      # no token (security L1). Residual risk accepted by the user (2026-11-29, round 2 L2): its dependencies resolve
+      # at run time, and later steps share the runner with the token steps.
+      - name: Install the Vercel CLI
+        working-directory: ${{ runner.temp }}
+        run: npm install --no-save --ignore-scripts --prefix vercel-cli vercel@64.5.0
+      - name: Wait for staging's build of this commit
+        id: staging
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          api="https://api.vercel.com/v7/deployments?projectId=$VERCEL_PROJECT_ID&teamId=$VERCEL_ORG_ID&sha=$SHA&limit=20"
+          for i in $(seq 1 45); do
+            d=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "$api" | jq -c --arg sha "$SHA" \
+              '[.deployments[] | select(.target != "production" and .meta.githubCommitRef == "main"
+                and .meta.githubCommitSha == $sha)][0] // empty')
+            state=$(jq -r '.state // empty' <<<"$d")
+            echo "staging build of ${SHA:0:8}: ${state:-not found}"
+            case "$state" in
+              READY) echo "url=$(jq -r .url <<<"$d")" >>"$GITHUB_OUTPUT"; exit 0 ;;
+              ERROR|CANCELED) echo "::error::staging build is $state: nothing migrated"; exit 1 ;;
+            esac
+            sleep 20
+          done
+          echo "::error::staging build of $SHA not Ready within 15 minutes: nothing migrated"; exit 1
+      - uses: ./.github/actions/setup
+      - name: Migrate hulft-prod
+        run: pnpm --filter @sllaw/db migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Promote to hulft.app
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          URL: ${{ steps.staging.outputs.url }}
+        run: '"$RUNNER_TEMP/vercel-cli/node_modules/.bin/vercel" promote "https://$URL" --yes --timeout=10m --token "$VERCEL_TOKEN"'
+      - name: Check hulft.app serves this commit
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          t="teamId=$VERCEL_ORG_ID"
+          id=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v4/aliases/hulft.app?$t" | jq -r .deploymentId)
+          got=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v13/deployments/$id?$t" | jq -r .meta.githubCommitSha)
+          echo "hulft.app: $id at ${got:0:8}"
+          [ "$got" = "$SHA" ] || { echo "::error::hulft.app serves $got, not $SHA"; exit 1; }
