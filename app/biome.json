@@ -7,7 +7,16 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/.next", "!**/.turbo", "!**/.vercel", "!**/next-env.d.ts", "!**/drizzle", "!pnpm-lock.yaml"]
+    "includes": [
+      "**",
+      "!**/.next",
+      "!**/.turbo",
+      "!**/.vercel",
+      "!**/next-env.d.ts",
+      "!**/drizzle",
+      "!**/migrations/meta",
+      "!pnpm-lock.yaml"
+    ]
   },
   "formatter": {
     "enabled": true,

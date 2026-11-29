@@ -1,0 +1,28 @@
+# Every push to main migrates staging's database (sllaw-app main); Vercel builds staging.hulft.app from the same push
+# (ci-release #90). With nothing pending, drizzle applies nothing.
+name: staging
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: staging-migrate
+  cancel-in-progress: false
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Migrate sllaw-app main
+        run: pnpm --filter @sllaw/db migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

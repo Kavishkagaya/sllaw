@@ -76,10 +76,13 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
 - **Release gate** (2026-11-10): `gh pr create`, `gh pr merge` (with `--match-head-commit <sha>`), `git push` to
   main or `production`, and `vercel --prod` need `VERDICT: PASS` from both validators for that exact commit, in
   `<git-common-dir>/validation/<sha>/`; changes only to `docs/` or `*.md` pass. *Guarded.*
-- **Releases** (user, 2026-11-29): a merge to main deploys only staging.hulft.app (Vercel Preview of `main`, staging
-  settings; no custom environment, it is paid). hulft.app changes only when the latest staging build is promoted by
-  hand (`vercel promote` or Deployments → Promote, which rebuilds it with the Production variables); the guard allows
-  it when a commit that passed both validators has origin/main's code. Vercel's production branch is `production`,
+- **Releases** (user, 2026-11-29, ci-release #90): a merge to main deploys only staging.hulft.app (Vercel Preview of
+  `main`, staging settings; no custom environment, it is paid), and the `staging` workflow migrates sllaw-app main.
+  hulft.app changes through the `release` workflow (GitHub → Actions → release → Run workflow, on main): checks, wait
+  for staging's build of main's head, migrate hulft-prod, promote that build (Vercel rebuilds it with the Production
+  variables). Its gate is the user's approval in the GitHub `production` environment; `gh workflow run release` and
+  changes to GitHub environments, secrets or variables ask. A local `vercel promote` or hulft-prod migration is the
+  by-hand fallback (asks; promote needs origin/main's code validated). Vercel's production branch is `production`,
   which nobody pushes to. *Guarded.*
 - **Browser tests run headed** (`agent-browser --headed`); the user watches (2026-10-27). *Guarded.*
 - **Seeing comes before agreeing** (user, 2026-11-14): for work the user judges by eye (a page's look or motion), /scope
@@ -189,8 +192,11 @@ copy matches the base commit), then `bash etl/v2/dagster.sh` with no run active.
 ```bash
 cd app && pnpm check && pnpm typecheck && pnpm test           # app: biome, tsc, vitest (in memory, ~15 s)
 .venv/bin/python3 -m etl.test_structure                       # also etl.test_refs, etl.test_mentions, etl.v2.test_v2
-python3 .claude/hooks/test_guard.py                           # the guards (78 cases)
+python3 .claude/hooks/test_guard.py                           # the guards (154 cases)
 ```
+
+GitHub Actions (`.github/workflows`, 2026-11-29): `checks` runs the app checks on every PR; `staging` migrates
+sllaw-app main on every push to main; `release` is the production release (see Rules: Releases).
 
 On ampere, against real data (on purpose, they cost): `python -m etl.v2.gate --workers 8` (quality gate),
 `python -m etl.v2.run gold-links` (210/210); in `app/`: `pnpm --filter @sllaw/services eval-chat` / `eval-agent`,

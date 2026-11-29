@@ -26,9 +26,10 @@ out to be wrong or impossible: then stop, explain, and reopen it with them (/sco
 1. Everything in `done_check` and `scenarios` works by your own check → `/validate`.
 2. A FAIL: fix, commit, validate again. **At most 3 validation rounds**; after the third FAIL, stop and report to
    the user what keeps failing (bounded like Stripe's two CI rounds: past that, more tries rarely help).
-3. **Schema change?** Migrations ran freely on the brief's Neon branch. Before the merge, run the same migration
-   on production (on main, with `.env.main` put back as `.env.local`: `pnpm --filter @sllaw/db migrate`): the guard asks the user, and their yes
-   is required (production is the app's one database and the merge deploys at once). A no: the PR waits; say so.
+3. **Schema change?** Migrations ran freely on the brief's Neon branch. The merge migrates staging (sllaw-app main)
+   through the `staging` workflow; hulft-prod is migrated by the `release` workflow when the user releases
+   (ci-release #90, 2026-11-29). Write migrations that the previous release's code still runs on (add, don't rename
+   or drop in the same release): hulft.app keeps the old build until the promote finishes.
 4. Both PASS: `git push -u origin <branch>`, `gh pr create` (body: the brief summary, both reports' verdicts and
    findings, "Closes #<issue>"), then `gh pr merge <n> --rebase --match-head-commit <sha>` (the user allows merging
    validated work, 2026-11-10). Vercel deploys main. ETL on main: push to main once validated, then the run.
