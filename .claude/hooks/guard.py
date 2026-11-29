@@ -25,8 +25,11 @@ def merge_rebase(cmd):
 
 def headed_browser(cmd):
     # 2026-10-27: browser tests run headed; the user watches them (and Clerk blocks headless sign-up).
-    if has(cmd, r"\bagent-browser\b.*\bopen\b") and "--headed" not in cmd:
-        return "deny", "Browser tests run headed: add `--headed` to `agent-browser ... open`."
+    # 2026-11-15 (user): in the user's own Chrome (`--cdp`/`--auto-connect`), `--headed` launches a second, empty
+    # browser instead; that window is already headed, so those commands pass without it.
+    if has(cmd, r"\bagent-browser\b.*\bopen\b") and "--headed" not in cmd and not has(cmd, r"--(cdp|auto-connect)\b"):
+        return "deny", ("Browser tests run headed: add `--headed` to `agent-browser ... open`. In the user's own Chrome "
+                        "use `agent-browser --cdp <port|ws-url> open ...` instead (`--headed` opens a separate browser).")
 
 
 DOWNLOADS = [
@@ -220,6 +223,13 @@ def app_db(cmd, cwd):
         return None
     inline = re.search(r"\bDATABASE_URL=(\S+)", cmd)
     url = inline.group(1) if inline else db_url_of(top)
+    # 2026-11-29 (prod-infra): production is its own project, sllaw-prod. Nothing local runs against it; a migration
+    # there asks, as the last step before a release that needs it.
+    if cfg.get("prod_endpoint") and cfg["prod_endpoint"] in url:
+        if migrates:
+            return "ask", f"PRODUCTION migration on {cfg['prod_project']} (real lawyers' data). Yes only at release."
+        return "deny", (f"That URL is {cfg['prod_project']}, production. Run the app and evals on staging "
+                        f"({cfg['neon_project']}) or a brief's `{cfg['branch_prefix']}<slug>` branch.")
     prod = cfg["main_endpoint"] in url
     branch = git_out(top, "branch", "--show-current") or ""
     if prod and branch != "main" and not (runs and not migrates and no_db_branch(top, branch)):

@@ -69,7 +69,9 @@ export function fileFilter(q: Pick<FileQuery, "workspaceId" | "scopes" | "fileId
   return parts.join(" and ");
 }
 
-export const FILES = "files"; // the collection; created by scripts/files-collection.ts
+// the collection, one per environment (production `files_prod`, prod-infra 2026-11-29); created by
+// scripts/files-collection.ts
+export const FILES = process.env.ZILLIZ_FILES_COLLECTION || "files";
 
 export function zillizFileIndex(embedder: Embedder = bgeM3, collectionName = FILES): FileIndex {
   return {
