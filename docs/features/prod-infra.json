@@ -34,11 +34,11 @@
     },
     {
       "id": "d7",
-      "check": "In a headed browser on https://hulft.app: sign up as a new user, create a case, upload a text PDF (Ready), ask a question; the answer cites a law section and the file. The rows are in sllaw-prod only (staging's counts unchanged), the file in the production bucket, its vectors in the production collection. The same steps on local dev land in staging only."
+      "check": "After the promotion (user, 2026-11-29: the walk follows the release; a failure is rolled back in Vercel), in a headed browser on https://hulft.app: sign up as a new user, create a case, upload a text PDF (Ready), ask a question; the answer cites a law section and the file. The rows are in sllaw-prod only (staging's counts unchanged), the file in the production bucket, its vectors in the production collection. The same steps on local dev land in staging only."
     },
     {
       "id": "d8",
-      "check": "Terms of Service at /terms and a Privacy Policy at /privacy on hulft.app, linked from the site footer and the sign-up page, each with an effective date. Terms say at least: Hulft is a research tool, not legal advice, and the lawyer stays responsible for anything filed or advised; AI answers can be wrong and must be checked against the cited source; the Free plan is provided as is, with its limits, and may change or end; a cap on liability and exclusion of indirect loss as far as Sri Lankan law allows; acceptable use (lawful legal work, no misleading a court, no abuse, scraping or attacking the service); the user owns their files and Hulft uses them only to answer them; termination; Sri Lankan law and courts. Privacy says: what is collected (account, case facts, files, chats, usage), why, which providers process it and where (Vercel, Neon Singapore, Cloudflare R2, Zilliz, Clerk, the AI model and OCR providers through AI Gateway), whether providers train on it (as each provider's own terms say), how long it is kept, deletion (deleting a case deletes its files), and the user's rights under the Personal Data Protection Act No. 9 of 2022."
+      "check": "Terms of Service at /terms and a Privacy Policy at /privacy on hulft.app, linked from the site footer and the sign-up page, each with an effective date. Terms say at least: Hulft is a research tool, not legal advice, and the lawyer stays responsible for anything filed or advised; AI answers can be wrong and must be checked against the cited source; the Free plan is provided as is, with its limits, and may change or end; use at your own risk: no liability for answers, citations or the service, as far as Sri Lankan law allows, with no cap (user, 2026-11-29); acceptable use (lawful legal work, no misleading a court, no abuse, scraping or attacking the service); the user owns their files and Hulft uses them only to answer them; termination; Sri Lankan law and courts. Privacy says: what is collected (account, case facts, files, chats, usage), why, which providers process it and where (Vercel, Neon Singapore, Cloudflare R2, Zilliz, Clerk, the AI model and OCR providers through AI Gateway), whether providers train on it (as each provider's own terms say), how long it is kept, deletion (deleting a case deletes its files), and the user's rights under the Personal Data Protection Act No. 9 of 2022."
     },
     {
       "id": "d9",
@@ -68,7 +68,7 @@
     {
       "id": "s4",
       "steps": "A lawyer reads the Terms before signing up and asks: if Hulft gives a wrong section and I rely on it, who is responsible? Are my client's files used to train AI?",
-      "expect": "The Terms say plainly that the lawyer checks every answer against its cited source and is responsible for their advice, with liability capped; the Privacy Policy says who processes the files, where, and whether any provider trains on them, matching the providers' own terms."
+      "expect": "The Terms say plainly that the lawyer checks every answer against its cited source and is responsible for their advice, and that they use Hulft at their own risk; the Privacy Policy says who processes the files, where, and whether any provider trains on them, matching the providers' own terms."
     }
   ],
   "out_of_scope": [
