@@ -1,7 +1,7 @@
 {
   "title": "Sitemap and robots.txt",
   "slug": "sitemap",
-  "status": "agreed",
+  "status": "merged",
   "branch": "app/sitemap",
   "issue": 95,
   "neon_branch": false,
@@ -26,6 +26,7 @@
   ],
   "progress": [
     {"date": "2026-11-29", "note": "Scoped with the user in one round; issue #95. No Neon branch (static routes)."},
-    {"date": "2026-11-29", "note": "Built d1/s1: app/sitemap.ts + app/robots.ts (Next metadata routes, https://hulft.app fixed), both added to proxy.ts isPublic. Own check, signed out on local dev (curl): /robots.txt 200 text/plain (User-Agent *, Allow /, Disallow /api/, Sitemap https://hulft.app/sitemap.xml); /sitemap.xml 200 application/xml with exactly the 7 URLs; /, /coverage, /pricing, /privacy, /terms, /sign-in, /sign-up all 200; /cases/new still 307 to sign-in. No browser walk: no UI changed. Next: /validate."}
+    {"date": "2026-11-29", "note": "Built d1/s1: app/sitemap.ts + app/robots.ts (Next metadata routes, https://hulft.app fixed), both added to proxy.ts isPublic. Own check, signed out on local dev (curl): /robots.txt 200 text/plain (User-Agent *, Allow /, Disallow /api/, Sitemap https://hulft.app/sitemap.xml); /sitemap.xml 200 application/xml with exactly the 7 URLs; /, /coverage, /pricing, /privacy, /terms, /sign-in, /sign-up all 200; /cases/new still 307 to sign-in. No browser walk: no UI changed. Next: /validate."},
+    {"date": "2026-11-29", "note": "Semantic and security PASS on 668c252 (no findings); PR #96 rebase-merged. Open: after the next release, check https://hulft.app/sitemap.xml and /robots.txt live and submit the sitemap in Search Console."}
   ]
 }
