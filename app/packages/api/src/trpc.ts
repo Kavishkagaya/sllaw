@@ -46,7 +46,10 @@ export const signedUser = base.use(async ({ ctx, next }) =>
 
 /** signedUser with an active workspace: ctx.account.workspace is set. */
 export const workspaceUser = signedUser.use(({ ctx, next }) => {
-  const { workspace } = ctx.account;
+  const { workspace, workspaces } = ctx.account;
+  // just after sign-up user.created lands before the membership: no workspace at all yet is "not synced", so the
+  // page waits (AccountPending) instead of failing (signup-pending #97)
+  if (!workspaces.length) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "account not synced yet" });
   if (!workspace) throw new TRPCError({ code: "FORBIDDEN", message: "no active workspace" });
   return next({ ctx: { ...ctx, account: { ...ctx.account, workspace } } });
 });

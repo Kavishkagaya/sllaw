@@ -1,5 +1,6 @@
 import { Shield } from "lucide-react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { serverApi } from "@/trpc/server";
 import type { SidebarMeter } from "./shared";
@@ -9,7 +10,10 @@ import type { SidebarMeter } from "./shared";
 export async function loadSidebar() {
   const api = await serverApi();
   const [[cases, chats], admin, usage] = await Promise.all([
-    Promise.all([api.case.list(), api.chat.list()]).catch((e: Error) => [e, e] as const),
+    Promise.all([api.case.list(), api.chat.list()]).catch((e: Error) => {
+      unstable_rethrow(e); // the account not ready yet: on to the wait (trpc/server.ts)
+      return [e, e] as const;
+    }),
     api.admin.check().catch(() => false), // NOT_FOUND for everyone but staff
     api.usage.mine().catch(() => null),
   ]);

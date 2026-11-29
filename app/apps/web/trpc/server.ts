@@ -2,10 +2,21 @@
 import { createCaller, createContext } from "@sllaw/api";
 import { TRPCError } from "@trpc/server";
 import { headers } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 
-export const serverApi = cache(async () => createCaller(await createContext({ headers: await headers() })));
+export const serverApi = cache(async () => {
+  const h = await headers();
+  const path = h.get("x-path") ?? "/cases/new"; // set by proxy.ts
+  return createCaller(await createContext({ headers: h }), {
+    // right after sign-up the account may not be in our database yet: any page that needs it goes to the full-screen
+    // wait, which comes back here once it is (signup-pending #97)
+    onError: ({ error }) => {
+      if (error.code === "PRECONDITION_FAILED" && !path.startsWith("/setting-up"))
+        redirect(`/setting-up?next=${encodeURIComponent(path)}`);
+    },
+  });
+});
 
 /** A server call whose missing (or malformed id) result is the 404 page. */
 export const orNotFound = <T>(p: Promise<T>): Promise<T> =>

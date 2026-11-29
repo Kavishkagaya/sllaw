@@ -1,4 +1,5 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 
 // Every page needs a session except the public site (/, pricing, coverage, privacy, terms), sign-in, sign-up, the
 // Clerk webhook and the workflow runtime's routes (called by
@@ -18,9 +19,14 @@ const isPublic = createRouteMatcher([
 ]);
 
 // signInUrl here too: the proxy never sees ClerkProvider's props and would send a signed-out visitor to Clerk's hosted page
+// x-path: the page asked for, so a server call that finds the account not ready can send the lawyer back to it
+// (trpc/server.ts, signup-pending #97)
 export default clerkMiddleware(
   async (auth, req) => {
     if (!isPublic(req)) await auth.protect();
+    const headers = new Headers(req.headers);
+    headers.set("x-path", req.nextUrl.pathname + req.nextUrl.search);
+    return NextResponse.next({ request: { headers } });
   },
   { signInUrl: "/sign-in", signUpUrl: "/sign-up" },
 );
