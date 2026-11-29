@@ -167,13 +167,17 @@ def release_gate(cmd, cwd):
         m = re.search(r"\s(\S+):(refs/heads/)?production(\s|$)", cmd)
         if m and m.group(1) not in ("+", ""):
             rev = m.group(1).lstrip("+")
-    elif has(cmd, r"\bvercel\b.*--prod\b"):
+    elif has(cmd, r"\bvercel\b.*(--prod\b|--(target|environment)[=\s]+production\b)"):
         what = "a production deploy"
     elif has(cmd, r"\bvercel\b.*\bpromote\b"):
         # 2026-11-29 (user): main deploys staging.hulft.app; hulft.app changes only when the latest staging build (the
         # head of origin/main) is promoted by hand. A rebase merge gives new commit ids, so the check is by content: some
-        # commit that passed both validators has the same code (docs and .md aside) as origin/main.
-        return promote_gate(where)
+        # commit that passed both validators has the same code (docs and .md aside) as origin/main. The command names a
+        # deployment, not a commit, so it also asks: the user confirms it is the latest staging build (security H1).
+        return promote_gate(where) or ("ask", "Promoting to hulft.app (production). Is this the latest staging build "
+                                       "of main? The guard checked origin/main's code was validated, not the URL.")
+    elif has(cmd, r"\bvercel\b.*\b(rollback|alias|redeploy)\b"):
+        return "ask", "This changes what hulft.app serves (rollback, alias or redeploy). Needs the user's yes."
     else:
         return None
     sha = git_out(where, "rev-parse", "--verify", "--quiet", rev + "^{commit}")
@@ -246,6 +250,10 @@ def no_db_branch(top, branch):
 
 
 def app_db(cmd, cwd):
+    # 2026-11-29 (prod-infra, security M1): production's file index shares the Zilliz cluster and token with staging;
+    # a local command that points at it asks.
+    if has(cmd, r"\bZILLIZ_FILES_COLLECTION=['\"]?files_prod\b"):
+        return "ask", "That command uses files_prod, production's file index (lawyers' file text). Needs the user's yes."
     runs, migrates = has(cmd, RUNS_APP), has(cmd, MIGRATES)
     if not (runs or migrates):
         return None
@@ -278,11 +286,31 @@ def app_db(cmd, cwd):
     return None
 
 
+VERCEL_RELEASE = r"promote|rollback|alias|create_deployment|cancel_deployment|rolling_release|_env$|project_env|pause_project"
+
+
+def vercel_ops(tool, inp):
+    # 2026-11-29 (prod-infra, security H1): Vercel's own tools can change what hulft.app serves or its settings without
+    # a shell command; they ask, as the shell's promote, rollback and alias do.
+    if tool.startswith("mcp__claude_ai_Vercel__") and re.search(VERCEL_RELEASE, tool):
+        return "ask", "This Vercel tool can change what hulft.app serves or its settings. Needs the user's yes."
+    return None
+
+
+NEON_READS = r"__(get_|list_|describe_|search|fetch|count_|explain_|compare_|inspect_|query_)"
+
+
 def neon_branch_ops(tool, inp):
     cfg = agent_db() or {}
     bid = inp.get("branch_id", "")
     if tool.endswith("__delete_project"):
         return "deny", "Projects are never deleted by an agent."
+    # 2026-11-29 (prod-infra, security M2): production's project gets the same care as sllaw-app main, for every tool.
+    if cfg.get("prod_project_id") and inp.get("project_id") == cfg["prod_project_id"] and tool.startswith("mcp__claude_ai_Neon__"):
+        if tool.endswith(("__delete_branch", "__reset_from_parent", "__restore_snapshot", "__finalize_branch_restore")):
+            return "deny", f"That would destroy or overwrite {cfg['prod_project']} (production) data."
+        if not re.search(NEON_READS, tool) and "run_sql" not in tool:
+            return "ask", f"A write on {cfg['prod_project']}, production (real lawyers' data). Needs the user's yes."
     if tool.endswith(("__delete_branch", "__reset_from_parent")) and bid and bid == cfg.get("main_branch_id"):
         return "deny", "That is the app's main (production) branch."
     return None  # agent branches are deleted at merge or drop (user, 2026-11-10); Neon refuses the default branch
@@ -464,7 +492,7 @@ def decide(event):
         return app_db(cmd, cwd) or commit_checks(cmd, cwd) or release_gate(cmd, cwd)
     if tool == "Agent":
         return agent_model(tool, inp)
-    return neon_branch_ops(tool, inp) or neon_sql(tool, inp)
+    return vercel_ops(tool, inp) or neon_branch_ops(tool, inp) or neon_sql(tool, inp)
 
 
 def main():

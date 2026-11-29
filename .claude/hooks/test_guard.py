@@ -20,6 +20,10 @@ CASES = [
     ("agent-browser --headed open http://localhost:3000", None),
     ("agent-browser --cdp 9222 open https://www.linkedin.com/messaging/", None),
     ("agent-browser snapshot", None),
+    ("vercel rollback", "ask"),
+    ("vercel alias set sllaw-x.vercel.app hulft.app", "ask"),
+    ("vercel redeploy https://x.vercel.app", "ask"),
+    ("ZILLIZ_FILES_COLLECTION=files_prod pnpm --filter @sllaw/search files-collection", "ask"),
     ("pip install torch", "ask"),
     ("/var/tmp/e19309/bin/uv pip install vllm", "ask"),
     ("pnpm add zod", "ask"),
@@ -95,6 +99,8 @@ with tempfile.TemporaryDirectory() as d:
         ("gh pr merge 7 --rebase", "deny", None),                    # no --match-head-commit
         ("git push origin HEAD:main", "deny", None),
         ("vercel deploy --prod", "deny", None),
+        ("vercel deploy --target=production", "deny", None),
+        ("vercel deploy --target production", "deny", None),
         ("git push origin feat", None, None),                        # a branch push is not going out
         ("gh pr create --fill", "deny", ("semantic", "PASS")),       # one of two
         ("gh pr create --fill", "deny", ("security", "FAIL")),       # one failed
@@ -126,7 +132,7 @@ with tempfile.TemporaryDirectory() as d:
     g("add", "b.ts")
     g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "more code")
     unvalidated = g("rev-parse", "HEAD")
-    for name, ref, want in [("promote rebased validated code", "HEAD~1", None),
+    for name, ref, want in [("promote rebased validated code asks", "HEAD~1", "ask"),
                             ("promote unvalidated code", unvalidated, "deny")]:
         g("update-ref", "refs/remotes/origin/main", ref)
         n += 1
@@ -244,7 +250,16 @@ with tempfile.TemporaryDirectory() as d:
               ("delete project", nb("mcp__claude_ai_Neon__delete_project", project_id="x"), "deny"),
               ("sql on agent branch", nb("mcp__claude_ai_Neon__run_sql", project_id=cfg["project_id"],
                                          branch_id="br-agent-1"), None),
-              ("sql on main", nb("mcp__claude_ai_Neon__run_sql", project_id=cfg["project_id"]), "ask")]
+              ("sql on main", nb("mcp__claude_ai_Neon__run_sql", project_id=cfg["project_id"]), "ask"),
+              ("prod: mcp migration asks", nb("mcp__claude_ai_Neon__complete_database_migration",
+                                              project_id=cfg["prod_project_id"]), "ask"),
+              ("prod: delete branch refused", nb("mcp__claude_ai_Neon__delete_branch",
+                                                 project_id=cfg["prod_project_id"], branch_id="br-x"), "deny"),
+              ("prod: list branches passes", nb("mcp__claude_ai_Neon__list_branches",
+                                                project_id=cfg["prod_project_id"]), None),
+              ("vercel mcp promote asks", nb("mcp__claude_ai_Vercel__request_promote"), "ask"),
+              ("vercel mcp env edit asks", nb("mcp__claude_ai_Vercel__edit_project_env"), "ask"),
+              ("vercel mcp read passes", nb("mcp__claude_ai_Vercel__list_deployments"), None)]
     ag = lambda **kw: (lambda r: r[0] if r else None)(decide({"tool_name": "Agent", "tool_input": kw}))  # noqa: E731
     cases += [("agent without model", ag(subagent_type="Explore", prompt="x"), "deny"),
               ("agent default type without model", ag(prompt="x"), "deny"),
