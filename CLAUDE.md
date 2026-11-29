@@ -86,7 +86,8 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
   which nobody pushes to. *Guarded.*
 - **Browser tests run headed** (`agent-browser --headed`); the user watches (2026-10-27). *Guarded.*
 - **Seeing comes before agreeing** (user, 2026-11-14): for work the user judges by eye (a page's look or motion), /scope
-  offers a preview before sign-off: `"preview": true` on the scoping brief (asks the user) opens its branch for
+  offers a preview before sign-off, also when a bug fix puts a new screen in front of users (2026-11-29, a wait line
+  scoped as a one-liner the user then wanted full-screen and animated): `"preview": true` on the scoping brief (asks the user) opens its branch for
   edits; the preview runs locally, uncommitted, and the user agrees or reshapes the scope from what they saw. *Guarded.*
 - **Unrelated work during a task goes to a subagent**, so the main thread stays on the task (2026-10-10); **every subagent runs on the cheapest model that can do its job** (user, 2026-11-11):
   chosen per spawn for that job (no agent definition pins one): haiku for search, reading and summaries, sonnet for
@@ -253,4 +254,8 @@ one, and record dead ends and what was *not* checked.
 - **psycopg2 2.9's `with conn:` is a transaction even with autocommit** (2026-11-18, run f0fdfce4): VACUUM (or
   anything that refuses a transaction) on a connection `run.py` holds in `with db()` fails "cannot run inside a
   transaction block". Give it its own `psycopg2.connect(...)` with `autocommit = True`, as `downstream.cleanup` does.
+- **A Next layout can't hold back its pages** (2026-11-29, signup-pending): Next renders a segment's page alongside
+  its layout, so a layout that returns something else instead of `children` still runs the page (35 logged errors).
+  Stop a page from the call it makes: `trpc/server.ts` turns "account not synced yet" into a redirect to
+  `/setting-up`. A server `.catch` that swallows errors needs `unstable_rethrow(e)`, or it eats Next's redirect.
 - **Legacy-font Sinhala listed as English** (act:54/2007, act:7/2006): nothing flags it yet.
