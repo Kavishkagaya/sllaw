@@ -1,0 +1,31 @@
+{
+  "title": "Sitemap and robots.txt",
+  "slug": "sitemap",
+  "status": "agreed",
+  "branch": "app/sitemap",
+  "issue": 95,
+  "neon_branch": false,
+  "goal": "hulft.app has a sitemap and a robots.txt so Google can find and index the public site; the sitemap is then submitted in Search Console (hulft.app is verified there, 2026-11-29).",
+  "for_whom": "Search engines (Google first), and through them a lawyer searching for Sri Lankan legal research tools.",
+  "done_check": [
+    {"id": "d1", "check": "Signed out, /sitemap.xml returns XML listing exactly 7 absolute https://hulft.app URLs: /, /coverage, /pricing, /privacy, /terms, /sign-in, /sign-up; /robots.txt returns text that allows crawling, disallows /api/ and names https://hulft.app/sitemap.xml. Neither redirects to sign-in."}
+  ],
+  "scenarios": [
+    {"id": "s1", "steps": "With no session, request /robots.txt and /sitemap.xml from the local app (curl).",
+     "expect": "200 for both, text/plain and application/xml; the 7 URLs and the Disallow: /api/ and Sitemap lines as in d1; every sitemap URL itself loads signed out (200, not a redirect to sign-in, except /sign-in and /sign-up which are the pages themselves)."}
+  ],
+  "out_of_scope": [
+    "Separate robots rules for staging or previews: they sit behind Vercel's login already (user, 2026-11-29).",
+    "SEO metadata, Open Graph images, structured data.",
+    "Submitting the sitemap in Search Console before hulft.app serves it: that is done after the release, not part of the PR."
+  ],
+  "decisions": [
+    {"date": "2026-11-29", "note": "One robots.txt everywhere; staging and previews are protected by Vercel's login (user)."},
+    {"date": "2026-11-29", "note": "Sitemap includes /sign-in and /sign-up as well as the 5 public pages (user)."},
+    {"date": "2026-11-29", "note": "No Neon branch: no database is touched (static routes)."}
+  ],
+  "progress": [
+    {"date": "2026-11-29", "note": "Scoped with the user in one round; issue #95. No Neon branch (static routes)."},
+    {"date": "2026-11-29", "note": "Built d1/s1: app/sitemap.ts + app/robots.ts (Next metadata routes, https://hulft.app fixed), both added to proxy.ts isPublic. Own check, signed out on local dev (curl): /robots.txt 200 text/plain (User-Agent *, Allow /, Disallow /api/, Sitemap https://hulft.app/sitemap.xml); /sitemap.xml 200 application/xml with exactly the 7 URLs; /, /coverage, /pricing, /privacy, /terms, /sign-in, /sign-up all 200; /cases/new still 307 to sign-in. No browser walk: no UI changed. Next: /validate."}
+  ]
+}
