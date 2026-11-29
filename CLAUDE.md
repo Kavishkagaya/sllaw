@@ -56,8 +56,8 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
   (2026-10-16). *Guarded (asks on Neon SQL).*
 - **Full rebuilds cost money** (2026-10-10): test a rule change in memory first, read the result, then build only
   what changed. Say up front when a step needs a full rebuild.
-- **Production writes need a yes:** `etl.v2.run ... --apply` (kb, Zilliz, R2), app migrations on the main database
-  (dev and production are one database, 2026-11-03), force pushes. *Guarded (asks).*
+- **Production writes need a yes:** `etl.v2.run ... --apply` (kb, Zilliz, R2), app migrations on hulft-prod or
+  sllaw-app main, force pushes. *Guarded (asks).*
 - **Agents test on their own database** (2026-11-10): each app brief gets a Neon branch `agent/<slug>` of
   `sllaw-app` (ids in `.claude/agent-db.json`); while on the brief's branch, `app/apps/web/.env.local` points at it
   (the production one is kept as `.env.main`, put back at merge), and it is deleted at merge or drop. A checkout on a
@@ -74,8 +74,13 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
 - **A commit passes the checks:** app (biome on staged files, typecheck, unit tests), etl (the four local test
   suites). *Guarded: a failing commit is refused with the output.*
 - **Release gate** (2026-11-10): `gh pr create`, `gh pr merge` (with `--match-head-commit <sha>`), `git push` to
-  main and `vercel --prod` need `VERDICT: PASS` from both validators for that exact commit, in
+  main or `production`, and `vercel --prod` need `VERDICT: PASS` from both validators for that exact commit, in
   `<git-common-dir>/validation/<sha>/`; changes only to `docs/` or `*.md` pass. *Guarded.*
+- **Releases** (user, 2026-11-29): a merge to main deploys only staging.hulft.app (Vercel Preview of `main`, staging
+  settings; no custom environment, it is paid). hulft.app changes only when the latest staging build is promoted by
+  hand (`vercel promote` or Deployments → Promote, which rebuilds it with the Production variables); the guard allows
+  it when a commit that passed both validators has origin/main's code. Vercel's production branch is `production`,
+  which nobody pushes to. *Guarded.*
 - **Browser tests run headed** (`agent-browser --headed`); the user watches (2026-10-27). *Guarded.*
 - **Seeing comes before agreeing** (user, 2026-11-14): for work the user judges by eye (a page's look or motion), /scope
   offers a preview before sign-off: `"preview": true` on the scoping brief (asks the user) opens its branch for
@@ -142,7 +147,9 @@ sources ──► Pipeline v2 (etl/v2, Dagster on ampere, daily 02:00 Colombo)
             state: Neon sllaw-etl (db/role etl)   bytes: R2 bucket sllaw (files, raw, tree/, app/law/ text parts)
             publish ─► schema kb in sllaw-etl ◄── the app reads it (role app_reader, read-only; text from R2)
             embed   ─► Zilliz `chunks` (bge-m3, run locally on ampere's freest GPU)
-app (app/, Vercel) ─► its own database `app` in Neon sllaw-app (dev and production are the same database)
+app (app/, Vercel) ─► production hulft.app: Neon hulft-prod, R2 hulft-files, Zilliz files_prod, Clerk prod
+                      staging.hulft.app, previews, local dev: Neon sllaw-app (+ agent/<slug> branches), R2
+                      sllaw-files, Zilliz files, Clerk dev (2026-11-29; the law corpus is shared and read-only)
 ```
 
 - `etl/v2/`: the pipeline. `run.py` (listing / plan / work / resolve / status / publish / embed), `gate.py` (the

@@ -30,7 +30,7 @@
     },
     {
       "id": "d6",
-      "check": "Vercel Production variables point at the production database, bucket, collection, token and Clerk keys; Development and Preview still point at staging and the Clerk development instance. The law corpus (ETL_DATABASE_URL, law bucket, Zilliz `chunks`) stays shared and read-only. New sign-ups on production get the Free plan (10 messages a day, $0.20 a day, $2 a month)."
+      "check": "Vercel Production variables point at the production database, bucket, collection, token and Clerk keys; Development and Preview point at staging and the Clerk development instance. Releases (user, 2026-11-29): a merge to main deploys only staging.hulft.app (a Preview build of main, staging settings); hulft.app changes only when the latest staging build is promoted by hand (`vercel promote`, which rebuilds it with the Production variables), and the guard asks for both validators' PASS on that commit first. The law corpus (ETL_DATABASE_URL, law bucket, Zilliz `chunks`) stays shared and read-only. New sign-ups on production get the Free plan (10 messages a day, $0.20 a day, $2 a month)."
     },
     {
       "id": "d7",

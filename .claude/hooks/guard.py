@@ -117,6 +117,32 @@ def git_out(where, *args):
     return r.stdout.strip() if r.returncode == 0 else None
 
 
+def passed(common, sha):
+    for v in VALIDATORS:
+        try:
+            with open(os.path.join(common, "validation", sha, v + ".md")) as f:
+                if f.readline().strip() != "VERDICT: PASS":
+                    return False
+        except OSError:
+            return False
+    return True
+
+
+def promote_gate(where):
+    common = git_out(where, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    head = git_out(where, "rev-parse", "--verify", "--quiet", "origin/main^{commit}")
+    if not common or not head:
+        return "deny", "Could not resolve origin/main to check its validation. Fetch it first."
+    vdir = os.path.join(common, "validation")
+    for sha in os.listdir(vdir) if os.path.isdir(vdir) else []:
+        if passed(common, sha) and subprocess.run(
+                ["git", "-C", where, "diff", "--quiet", sha, head, "--", ".", ":!docs", ":!*.md"],
+                capture_output=True).returncode == 0:
+            return None
+    return "deny", (f"Not validated, so promoting staging to production is refused: no commit that passed both "
+                    f"validators has the code of origin/main ({head[:12]}). Run /validate on it, then promote.")
+
+
 def release_gate(cmd, cwd):
     # 2026-11-10 (user): nothing goes out (PR, merge, push to main, production deploy) until the semantic and security
     # validators both passed on that exact commit. Reports: <git-common-dir>/validation/<sha>/<validator>.md (/validate).
@@ -136,8 +162,18 @@ def release_gate(cmd, cwd):
         m = re.search(r"\s(\S+):(refs/heads/)?main(\s|$)", cmd)
         if m and m.group(1) not in ("+", ""):
             rev = m.group(1).lstrip("+")
+    elif has(cmd, r"\bgit\b.*\bpush\b.*\s(\S+:)?(refs/heads/)?production(\s|$)"):
+        what = "pushing to the production branch (it deploys hulft.app)"
+        m = re.search(r"\s(\S+):(refs/heads/)?production(\s|$)", cmd)
+        if m and m.group(1) not in ("+", ""):
+            rev = m.group(1).lstrip("+")
     elif has(cmd, r"\bvercel\b.*--prod\b"):
         what = "a production deploy"
+    elif has(cmd, r"\bvercel\b.*\bpromote\b"):
+        # 2026-11-29 (user): main deploys staging.hulft.app; hulft.app changes only when the latest staging build (the
+        # head of origin/main) is promoted by hand. A rebase merge gives new commit ids, so the check is by content: some
+        # commit that passed both validators has the same code (docs and .md aside) as origin/main.
+        return promote_gate(where)
     else:
         return None
     sha = git_out(where, "rev-parse", "--verify", "--quiet", rev + "^{commit}")
