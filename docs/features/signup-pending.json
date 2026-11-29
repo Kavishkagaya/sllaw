@@ -1,11 +1,11 @@
 {
   "title": "Sign-up waits for the workspace",
   "slug": "signup-pending",
-  "status": "agreed",
+  "status": "merged",
   "preview": true,
   "branch": "app/signup-pending",
   "issue": 97,
-  "neon_branch": {"name": "agent/signup-pending", "id": "br-odd-mode-b7zqvrwp"},
+  "neon_branch": null,
   "goal": "In prod, a user who signs up and is sent to a new case gets a broken page because Clerk's webhook has not yet made their account in our database. Show a full-screen pending page with a beautiful looping animation that keeps checking and then loads the page they were already going to.",
   "for_whom": "A lawyer signing up to Hulft for the first time.",
   "done_check": [
@@ -30,6 +30,7 @@
     {"date": "2026-11-29", "note": "First version (uncommitted, superseded): workspaceUser change + trpc.test.ts; walked with the old inline spinner on agent/signup-pending (testone: workspace_users row removed, pending line shown, row put back, form loaded on its own within ~1 s). Reopened by the user for a full-screen animated page."},
     {"date": "2026-11-29", "note": "Built d1 and walked s1 headed on agent/signup-pending (testone, user f5210058…, workspace be897f42…, workspace_users row removed): /cases/new, /cases, /chats, /dashboard, /usage and the case bfe44a37-5c34-4bb9-a864-fde27aed98be each went to /setting-up?next=<that path> with the full-screen mark-building animation, 'Setting up your office…', no sidebar, 0 new render errors in the dev log (one 'destination stream errored' from a refresh cut short by navigating away). Row put back: the wait returned to /usage with the sidebar and cases within ~2-4 s on its own; /cases did the same earlier. /setting-up?next=//evil.com went to /cases/new. Screenshot mid-build: scratchpad wait-end.png. Unit test packages/api/src/trpc.test.ts (no user / no workspace → PRECONDITION_FAILED, workspaces but none active → FORBIDDEN, active → ok). Reduce-motion: CSS turns the build animation off (not walked). Next: /validate."},
     {"date": "2026-11-29", "note": "Validation round 1 on 4e2a475: semantic PASS; security FAIL, high: open redirect on /setting-up?next= (a tab or newline after the first '/' with '/' or '\\\\' passed the prefix check and the browser went to example.com), low: a newline broke the redirect header. Fixed: next is resolved as a URL against a placeholder origin and kept only if it starts with '/' and stays on that origin (pathname + search), else /cases/new. Probed headed: /\\t/example.com, /\\t\\\\example.com, /\\n/example.com, //example.com, /\\\\example.com, https://example.com → /cases/new; /cases?x=1 → /cases?x=1."},
-    {"date": "2026-11-29", "note": "Validation round 2 on f384764: semantic PASS; security FAIL, high: dot segments (/.//example.com, /a/..//example.com) normalise to the path //example.com, which the redirect sent off-site; low: a malformed next (http://[) threw. Fixed: apps/web/lib/local-path.ts checks the value actually redirected to (same origin and not starting with //) inside a try, falling back to /cases/new; unit test apps/web/lib/local-path.test.ts with 14 refused inputs and 2 kept (vitest include now also apps/web/lib). Probed headed signed in: /.//example.com → /cases/new."}
+    {"date": "2026-11-29", "note": "Validation round 2 on f384764: semantic PASS; security FAIL, high: dot segments (/.//example.com, /a/..//example.com) normalise to the path //example.com, which the redirect sent off-site; low: a malformed next (http://[) threw. Fixed: apps/web/lib/local-path.ts checks the value actually redirected to (same origin and not starting with //) inside a try, falling back to /cases/new; unit test apps/web/lib/local-path.test.ts with 14 refused inputs and 2 kept (vitest include now also apps/web/lib). Probed headed signed in: /.//example.com → /cases/new."},
+    {"date": "2026-11-29", "note": "Round 3 on 40b7b26: semantic PASS, security PASS (no findings). PR #98 rebase-merged (9b53d42 on main); it reaches staging.hulft.app now and hulft.app with the next release run. Neon agent/signup-pending deleted; .env.local back to production. Not checked in a browser: reduce-motion, 390 px."}
   ]
 }
