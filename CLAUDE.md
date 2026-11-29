@@ -130,6 +130,8 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
   real sites.
 - **Prices and vendor facts come from the docs or the web, never memory** (user, 2026-11-16, after OCR prices were
   quoted wrong): read what `docs/` already records (OCR: `docs/APP.md`), check anything older on the web, cite sources.
+  Same for where a setting lives in a vendor's dashboard (user, 2026-11-29, after six guessed Clerk URLs 404'd): follow
+  the dashboard's own links or the vendor's docs, never try URLs.
 - **Never repeat an investigation:** read `docs/SOURCES.md` before probing a site, `docs/PIPELINE_V2.md` before
   changing the pipeline. Findings get written down in the same session (see "Writing things down").
 
