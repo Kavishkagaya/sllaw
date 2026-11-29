@@ -251,8 +251,10 @@ in v1; an entity graph can be built later from the same per-file JSON.
   `DATABASE_URL`, main only); `release` (workflow_dispatch, main only) runs checks, then in environment `production`
   (required reviewer: the owner; secrets `DATABASE_URL` = hulft-prod, `VERCEL_TOKEN`; variables `VERCEL_ORG_ID`,
   `VERCEL_PROJECT_ID`) waits up to 15 min for staging's deployment of `github.sha` (`/v7/deployments?sha=`, filtered on
-  `meta.githubCommitRef == main`, target not production) to be READY, migrates hulft-prod, `vercel@64.5.0 promote
-  --yes --timeout=10m`, and checks hulft.app's alias now points at a deployment of that commit (`/v4/aliases/hulft.app`
+  `meta.githubCommitRef == main`, target not production) to be READY, migrates hulft-prod, promotes it by the call
+  `vercel promote --yes` makes for a preview (POST `/v13/deployments` with `deploymentId`, `target: production`: a new
+  build with the Production variables; the CLI itself failed `User not found (404)` with the team-scoped token, run
+  46249515415, ci-release-promote #92), waits for that build to be READY, and checks hulft.app's alias now points at a deployment of that commit (`/v4/aliases/hulft.app`
   → `/v13/deployments/<id>` meta.githubCommitSha). Actions pinned by commit SHA. Biome skips drizzle's generated
   `migrations/meta` (it failed the full `pnpm check` on formatting). Measured 2026-11-29 (read-only, local token): the
   sha filter returns nothing for an unknown commit; main's 9e4ac0a5 staging build READY; hulft.app was at 69db34fd.
