@@ -21,6 +21,13 @@ CASES = [
     ("agent-browser --cdp 9222 open https://www.linkedin.com/messaging/", None),
     ("agent-browser snapshot", None),
     ("vercel rollback", "ask"),
+    ("vercel env add DATABASE_URL production", "ask"),
+    ("vercel env ls production", None),
+    ("vercel domains add x.hulft.app", "ask"),
+    ("vercel dns rm rec_1", "ask"),
+    ("vercel api /v9/projects/p -X PATCH --input a.json", "ask"),
+    ("vercel api /v9/projects/p", None),
+    ("psql 'postgresql://u:p@ep-billowing-leaf-bih0hssw-pooler.x/app'", "ask"),
     ("vercel alias set sllaw-x.vercel.app hulft.app", "ask"),
     ("vercel redeploy https://x.vercel.app", "ask"),
     ("ZILLIZ_FILES_COLLECTION=files_prod pnpm --filter @sllaw/search files-collection", "ask"),
@@ -259,7 +266,12 @@ with tempfile.TemporaryDirectory() as d:
                                                 project_id=cfg["prod_project_id"]), None),
               ("vercel mcp promote asks", nb("mcp__claude_ai_Vercel__request_promote"), "ask"),
               ("vercel mcp env edit asks", nb("mcp__claude_ai_Vercel__edit_project_env"), "ask"),
-              ("vercel mcp read passes", nb("mcp__claude_ai_Vercel__list_deployments"), None)]
+              ("vercel mcp read passes", nb("mcp__claude_ai_Vercel__list_deployments"), None),
+              ("vercel mcp update_project asks", nb("mcp__claude_ai_Vercel__update_project"), "ask"),
+              ("vercel mcp dns record asks", nb("mcp__claude_ai_Vercel__create_record"), "ask"),
+              ("vercel mcp route asks", nb("mcp__claude_ai_Vercel__add_route"), "ask"),
+              ("prod: connection string asks", nb("mcp__claude_ai_Neon__get_connection_string",
+                                                  project_id=cfg["prod_project_id"]), "ask")]
     ag = lambda **kw: (lambda r: r[0] if r else None)(decide({"tool_name": "Agent", "tool_input": kw}))  # noqa: E731
     cases += [("agent without model", ag(subagent_type="Explore", prompt="x"), "deny"),
               ("agent default type without model", ag(prompt="x"), "deny"),

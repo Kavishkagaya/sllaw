@@ -178,6 +178,8 @@ def release_gate(cmd, cwd):
                                        "of main? The guard checked origin/main's code was validated, not the URL.")
     elif has(cmd, r"\bvercel\b.*\b(rollback|alias|redeploy)\b"):
         return "ask", "This changes what hulft.app serves (rollback, alias or redeploy). Needs the user's yes."
+    elif has(cmd, VERCEL_SHELL_WRITES):
+        return "ask", "This changes Vercel settings, variables, domains or DNS. Needs the user's yes."
     else:
         return None
     sha = git_out(where, "rev-parse", "--verify", "--quiet", rev + "^{commit}")
@@ -255,6 +257,10 @@ def app_db(cmd, cwd):
     if has(cmd, r"\bZILLIZ_FILES_COLLECTION=['\"]?files_prod\b"):
         return "ask", "That command uses files_prod, production's file index (lawyers' file text). Needs the user's yes."
     runs, migrates = has(cmd, RUNS_APP), has(cmd, MIGRATES)
+    cfg0 = agent_db() or {}
+    # security M3: any other command that names production's database endpoint (psql, node -e, ...) asks
+    if cfg0.get("prod_endpoint") and cfg0["prod_endpoint"] in cmd and not (runs or migrates):
+        return "ask", f"That command reaches {cfg0['prod_project']}, production (real lawyers' data). Needs the user's yes."
     if not (runs or migrates):
         return None
     cfg = agent_db()
@@ -286,14 +292,17 @@ def app_db(cmd, cwd):
     return None
 
 
-VERCEL_RELEASE = r"promote|rollback|alias|create_deployment|cancel_deployment|rolling_release|_env$|project_env|pause_project"
+VERCEL_READS = r"__(get_|list_|search_|filter_|aggregate_|count_|web_fetch_vercel_url$|open_deployments$)"
+VERCEL_SHELL_WRITES = (r"\bvercel\b.*\b(env\s+(add|rm|remove|update)|(domains|dns|certs)\s+(add|rm|remove|buy|move|"
+                       r"transfer-in|issue)|project\s+(add|rm|remove)|git\s+(connect|disconnect)|teams\s+\w+)\b"
+                       r"|\bvercel\b.*\bapi\b.*(-X|--method)\s*(POST|PATCH|PUT|DELETE)\b")
 
 
 def vercel_ops(tool, inp):
-    # 2026-11-29 (prod-infra, security H1): Vercel's own tools can change what hulft.app serves or its settings without
-    # a shell command; they ask, as the shell's promote, rollback and alias do.
-    if tool.startswith("mcp__claude_ai_Vercel__") and re.search(VERCEL_RELEASE, tool):
-        return "ask", "This Vercel tool can change what hulft.app serves or its settings. Needs the user's yes."
+    # 2026-11-29 (prod-infra, security H1): any Vercel tool that is not a read can change what hulft.app serves, its
+    # settings, DNS or secrets; it asks, as the shell's promote, rollback and alias do.
+    if tool.startswith("mcp__claude_ai_Vercel__") and not re.search(VERCEL_READS, tool):
+        return "ask", "This Vercel tool changes the project, its domains, DNS, routes or secrets. Needs the user's yes."
     return None
 
 
@@ -309,6 +318,8 @@ def neon_branch_ops(tool, inp):
     if cfg.get("prod_project_id") and inp.get("project_id") == cfg["prod_project_id"] and tool.startswith("mcp__claude_ai_Neon__"):
         if tool.endswith(("__delete_branch", "__reset_from_parent", "__restore_snapshot", "__finalize_branch_restore")):
             return "deny", f"That would destroy or overwrite {cfg['prod_project']} (production) data."
+        if tool.endswith("__get_connection_string"):  # security M3: it prints production's password
+            return "ask", f"That prints {cfg['prod_project']}'s (production) password into the session. Needs a yes."
         if not re.search(NEON_READS, tool) and "run_sql" not in tool:
             return "ask", f"A write on {cfg['prod_project']}, production (real lawyers' data). Needs the user's yes."
     if tool.endswith(("__delete_branch", "__reset_from_parent")) and bid and bid == cfg.get("main_branch_id"):
