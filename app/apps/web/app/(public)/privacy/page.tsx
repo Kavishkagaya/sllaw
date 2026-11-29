@@ -14,6 +14,7 @@ const PROVIDERS: [string, string, string][] = [
   ["Zilliz", "The search index of your files' text", "Germany (EU)"],
   ["Clerk", "Sign-in and your account details", "United States"],
   ["DeepInfra", "Runs the AI model that reads and answers (DeepSeek, open weights); stores nothing", "United States"],
+  ["Fireworks AI, Together AI", "Run the same model only when DeepInfra is down; store nothing", "United States"],
   ["Google (Gemini API)", "Reads scanned pages (OCR); keeps logs up to 55 days for abuse checks", "Google's regions"],
   ["TypeSafe AI", "Names a file's type (for example, a plaint or a deed)", "United States"],
 ];

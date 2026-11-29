@@ -277,7 +277,7 @@ Not covered yet: 2000–2008 (384×552 booklet format, extraction still running 
   $0.003/M, out $0.60/M but billed $0.30 / $0.006 / $1.20 (a call at 01:23 UTC; DeepSeek's off-peak discount ends
   00:30 UTC, likely the cause, not checked). deepinfra billed its list ($0.14 / $0.004 / $0.42). Its answers are as
   complete on reading (#10: all three release routes of s. 357, the s. 419 exception, the notice duty) in fewer steps.
-  **Pinned: deepinfra, then deepseek** (models.ts `PROVIDERS`, `MODEL_PROVIDERS` to override). Each tagged call also
+  **Pinned: deepinfra, then fireworks, then togetherai** (2026-11-29, user: US fallbacks only, DeepSeek's own API dropped: stores in China, may train; models.ts `PROVIDERS`, `MODEL_PROVIDERS` to override). Each tagged call also
   pays a $0.00015 `reportingTagWriteCost` (the `tags` option), not in the eval's `cost`.
 - **Prompt from sections + ground rules (main.setup.ts, 2026-10-27), same 9 questions on deepinfra.** main vs this
   branch: hits 9/9 both; calls 41 / 35; input 280k / 211k tokens; cached 75% / 74%; cost $0.0148 / $0.0118; slowest
