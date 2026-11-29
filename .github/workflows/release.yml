@@ -84,12 +84,17 @@ jobs:
             state=$(curl -fsS -H "$auth" "https://api.vercel.com/v13/deployments/$new?teamId=$VERCEL_ORG_ID" | jq -r .readyState)
             echo "production build: $state"
             case "$state" in
-              READY) exit 0 ;;
+              READY) break ;;
               ERROR|CANCELED) echo "::error::production build $new is $state: hulft.app unchanged"; exit 1 ;;
             esac
             sleep 20
           done
-          echo "::error::production build $new not Ready within 15 minutes"; exit 1
+          [ "$state" = READY ] || { echo "::error::production build $new not Ready within 15 minutes"; exit 1; }
+          # The project does not auto-assign its custom domains (autoAssignCustomDomains false), so a Ready production
+          # build takes hulft.app only when promoted: the call the CLI makes for a production deployment (no rebuild).
+          curl -sS --fail-with-body -X POST -H "$auth" -H "Content-Type: application/json" -d '{}' \
+            "https://api.vercel.com/v10/projects/$VERCEL_PROJECT_ID/promote/$new?teamId=$VERCEL_ORG_ID" >/dev/null
+          echo "promoted $new to hulft.app"
       - name: Check hulft.app serves this commit
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
