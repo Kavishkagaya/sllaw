@@ -240,7 +240,10 @@ in v1; an entity graph can be built later from the same per-file JSON.
 - **Production and staging (prod-infra #86, 2026-11-29):** production is hulft.app (bought in Vercel, $9.99 first year,
   $15 renewal): Neon hulft-prod (Singapore, free), R2 hulft-files (APAC, CORS PUT from https://hulft.app only; token
   `hulft-prod: R2 hulft-files`, and `hulft-prod: Workers AI` for embeddings), Zilliz `files_prod`, Clerk production
-  instance (Frontend API clerk.hulft.app; legal consent required; first organization created automatically). Staging
+  instance (Frontend API clerk.hulft.app; legal consent required; first organization created automatically; Google
+  sign-in through our own OAuth client in Google Cloud project hulft-516210: published "In production" 2026-11-29,
+  basic scopes only, Branding name Hulft + § logo + hulft.app home/privacy/terms; hulft.app ownership is the Search
+  Console TXT record at the apex in Vercel DNS, keep it; brand verification resubmittable from 2026-11-30). Staging
   is staging.hulft.app (Vercel Preview of `main`, Preview variables: sllaw-app, sllaw-files, `files`, Clerk dev);
   sllaw.vercel.app redirects 308 to hulft.app. Releases: a merge to main deploys staging only (Vercel's production
   branch is `production`, never pushed); hulft.app changes when the latest staging build is promoted, which
