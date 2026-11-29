@@ -1,7 +1,7 @@
 {
   "title": "Release: promote through the Vercel API, not the CLI",
   "slug": "ci-release-promote",
-  "status": "agreed",
+  "status": "merged",
   "branch": "app/ci-release-promote",
   "issue": 92,
   "neon_branch": false,
@@ -17,6 +17,7 @@
   "decisions": [],
   "progress": [
     {"date": "2026-11-29", "note": "Agreed with the user; issue #92. Built: release.yml drops the Vercel CLI install and promote; the staging step outputs the deployment's uid and name (checked read-only: /v7/deployments returns uid dpl_3ydGL4… and name sllaw for 6d22a46); the promote step POSTs /v13/deployments?teamId= {deploymentId, name, target: production, meta.action: promote} (the CLI's own request-promote.ts, read on GitHub), polls readyState every 20 s up to 15 min; the alias check retries 12×10 s since the domain moves after READY. Not testable before the real run: the POST is the production deploy. docs/APP.md updated."},
-    {"date": "2026-11-29", "note": "PR #93 (both PASS on 7ec79a9) merged as 2dc3911. Release run 46250242401: checks, staging READY, hulft-prod migrated, production build dpl_2uHPhpdQtuhmptbEusihHS2XwPCB READY (target production, sha 2dc3911e, from dpl_DvVFti5R…), but the alias check failed: hulft.app stayed at 69db34fd, because the project has autoAssignCustomDomains false (read-only /v9/projects). Promoted that build by hand with the user's yes (`vercel promote`, the guarded fallback; 3 s): hulft.app alias → dpl_2uHPhpd…, /, /terms, /privacy, /sign-up 200. Fix: after READY the promote step POSTs /v10/projects/<id>/promote/<new> (no rebuild), then the alias check."}
+    {"date": "2026-11-29", "note": "PR #93 (both PASS on 7ec79a9) merged as 2dc3911. Release run 46250242401: checks, staging READY, hulft-prod migrated, production build dpl_2uHPhpdQtuhmptbEusihHS2XwPCB READY (target production, sha 2dc3911e, from dpl_DvVFti5R…), but the alias check failed: hulft.app stayed at 69db34fd, because the project has autoAssignCustomDomains false (read-only /v9/projects). Promoted that build by hand with the user's yes (`vercel promote`, the guarded fallback; 3 s): hulft.app alias → dpl_2uHPhpd…, /, /terms, /privacy, /sign-up 200. Fix: after READY the promote step POSTs /v10/projects/<id>/promote/<new> (no rebuild), then the alias check."},
+    {"date": "2026-11-29", "note": "PR #94 (both PASS on e06cefb, no findings) merged as 0dd5e88. Release run 46250998838, approved by the user: every step passed; production build dpl_8LtY2E3hz2og6XDAkS7AJBBbFNUo from staging dpl_3mhHw7gv…, promoted; hulft.app at 0dd5e885 (d1, s1). /, /terms, /sign-up 200."}
   ]
 }
