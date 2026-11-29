@@ -91,6 +91,7 @@ with tempfile.TemporaryDirectory() as d:
     sha = g("rev-parse", "HEAD")
     steps = [
         ("gh pr create --fill", "deny", None),                       # no reports
+        ("git push origin HEAD:production", "deny", None),           # the production branch deploys hulft.app
         ("gh pr merge 7 --rebase", "deny", None),                    # no --match-head-commit
         ("git push origin HEAD:main", "deny", None),
         ("vercel deploy --prod", "deny", None),
@@ -100,6 +101,7 @@ with tempfile.TemporaryDirectory() as d:
         ("gh pr create --fill", None, ("security", "PASS")),         # both pass
         (f"gh pr merge 7 --rebase --match-head-commit {sha}", None, None),
         ("git push origin HEAD:main", None, None),
+        ("git push origin HEAD:production", None, None),
     ]
     for cmd, want, rep in steps:
         if rep:
@@ -117,6 +119,21 @@ with tempfile.TemporaryDirectory() as d:
     if gate("git push origin HEAD:main") is not None:
         bad += 1
         print("FAIL gate: docs-only commit should pass")
+    # promotion: origin/main's code must equal a validated commit's (a rebase merge changes the id, not the code)
+    g("checkout", "-q", "--detach", sha)
+    g("-c", "user.name=r", "-c", "user.email=r@r", "commit", "-q", "--amend", "--no-edit", "--date=2000-01-01")
+    open(os.path.join(d, "b.ts"), "w").write("y\n")
+    g("add", "b.ts")
+    g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "more code")
+    unvalidated = g("rev-parse", "HEAD")
+    for name, ref, want in [("promote rebased validated code", "HEAD~1", None),
+                            ("promote unvalidated code", unvalidated, "deny")]:
+        g("update-ref", "refs/remotes/origin/main", ref)
+        n += 1
+        got = gate("vercel promote https://x.vercel.app --yes")
+        if got != want:
+            bad += 1
+            print(f"FAIL gate {name}: got {got}, want {want}")
 
 # scope rules: brief lifecycle and the code-edit gate
 import json  # noqa: E402
