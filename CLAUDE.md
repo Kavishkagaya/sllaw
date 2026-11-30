@@ -174,7 +174,7 @@ app (app/, Vercel) ─► production hulft.app: Neon hulft-prod, R2 hulft-files,
   stages 4-5), `backfill.py` (the one-time judgment backfill, 2026-11-16). Plan and decisions:
   `docs/PIPELINE_V2.md`; links model: `docs/LINKS.md`.
 - `etl/*.py`: v1 modules v2 still imports (`structure.blocks()`, spiders, `refs`, `mentions`, `extract`).
-  `publish.py`, `embed.py`, `docs.py` builds and ampere's local Postgres are **retired** (2026-11-08).
+  `publish.py`, `embed.py` and `docs.py` builds are **retired** (2026-11-08); ampere's local Postgres is not: the quality gate reads today's chunks from it.
 - `etl/overrides.json`: human fixes the gate reads (accepted issues, rejected files). `etl/gold_links.json` (210
   hand-labelled links), `etl/eval_*.json`: the evals.
 - `app/`: Turborepo, Next.js + tRPC + packages. Its own map: `app/CLAUDE.md`. Product: `docs/APP.md`.
@@ -241,7 +241,11 @@ one, and record dead ends and what was *not* checked.
 - **DNS on the department hosts drops for a minute or so**: connect with `etl.fetch.pg_connect()`, which retries.
 - **Neon closes a connection left idle** (embed's mark after hours, 2026-11-08; a listing's crawl after minutes,
   2026-11-12): open the connection after the long step, with `pg_connect()`. Dagster ops also retry twice.
-- **Tmux sessions and Dagster do not survive a reboot**: rerun `etl/v2/dagster.sh` on ampere.
+- **Tmux sessions, Dagster and the local Postgres do not survive a reboot**: rerun `etl/v2/dagster.sh` and
+  `etl/db_ada.sh` on ampere. The quality gate still reads today's chunks from that Postgres (localhost:5433,
+  `DB_LOCAL_URL`), so without it the gate fails and nothing publishes (2026-11-30). The daemon can also
+  die on its own ("No heartbeat received", 2026-11-20): nothing ran for 10 days until a validator noticed
+  (2026-11-30). Before relying on a nightly publish, check that `tmux ls` on ampere shows dgdaemon.
 - **Node can't reach Neon on a slow network** (2026-11-11, this laptop): IPv6 is unreachable and an IPv4 connect
   takes 1-3 s, past Node's 250 ms per address, so every query is `fetch failed` (AggregateError, ETIMEDOUT) while
   curl works. `apps/web`'s `dev` script sets `--network-family-autoselection-attempt-timeout=3000`; use the same
