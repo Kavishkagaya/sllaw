@@ -1,7 +1,7 @@
 {
   "title": "Favicon Google can show",
   "slug": "favicon",
-  "status": "agreed",
+  "status": "merged",
   "branch": "app/favicon",
   "issue": null,
   "neon_branch": false,
@@ -9,14 +9,29 @@
   "goal": "Google Search shows Hulft's icon next to hulft.app results: Google does not accept SVG favicons (BMP, GIF, ICO, PNG, JPEG, PPM, TIFF; larger than 48x48 recommended; developers.google.com/search/docs/appearance/favicon-in-search, read 2026-11-30), and the site has only app/icon.svg.",
   "for_whom": "A lawyer who sees hulft.app in Google results.",
   "done_check": [
-    {"id": "d1", "check": "hulft.app's home page links a PNG icon (at least 48x48, square) and serves /favicon.ico, both the Hulft logo, beside the SVG; the home page is sent to Search Console for a recrawl after release."}
+    {
+      "id": "d1",
+      "check": "hulft.app's home page links a PNG icon (at least 48x48, square) and serves /favicon.ico, both the Hulft logo, beside the SVG; the home page is sent to Search Console for a recrawl after release."
+    }
   ],
   "scenarios": [],
-  "out_of_scope": ["Open Graph images and other icons."],
+  "out_of_scope": [
+    "Open Graph images and other icons."
+  ],
   "decisions": [
-    {"date": "2026-11-30", "note": "User: just add them. UI-only: no Neon branch; security validator alone (user, the same day for public-law)."}
+    {
+      "date": "2026-11-30",
+      "note": "User: just add them. UI-only: no Neon branch; security validator alone (user, the same day for public-law)."
+    }
   ],
   "progress": [
-    {"date": "2026-11-30", "note": "app/icon.png (192x192), app/favicon.ico (16/32/48), app/apple-icon.png (180x180), drawn with Pillow from icon.svg's shapes (no SVG converter here, no downloads). Dev: all three 200 with image types; the home page links favicon.ico 48x48, icon.png 192x192, icon.svg and apple-touch-icon."}
+    {
+      "date": "2026-11-30",
+      "note": "Security PASS on e39b03a; PR #101 rebase-merged; released (run 46386814979). hulft.app links favicon.ico 48x48, icon.png 192x192, icon.svg, apple-icon 180x180, each 200 with its image type. Search Console: home page 'URL is on Google', indexing requested for the recrawl (Google: days to weeks)."
+    },
+    {
+      "date": "2026-11-30",
+      "note": "app/icon.png (192x192), app/favicon.ico (16/32/48), app/apple-icon.png (180x180), drawn with Pillow from icon.svg's shapes (no SVG converter here, no downloads). Dev: all three 200 with image types; the home page links favicon.ico 48x48, icon.png 192x192, icon.svg and apple-touch-icon."
+    }
   ]
 }
