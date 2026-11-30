@@ -12,9 +12,11 @@ export const revalidate = 604800;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const rows = await libraryRows();
   const years = KINDS.filter((k) => k.list === "years").flatMap((k) =>
-    [...new Set(rows.filter((r) => r.kind === k.slug && r.year).map((r) => r.year))].map(
-      (y) => `/library/${k.slug}/${y}`,
-    ),
+    [
+      ...new Set(
+        rows.filter((r) => r.kind === k.slug && r.year && r.year <= new Date().getFullYear()).map((r) => r.year),
+      ),
+    ].map((y) => `/library/${k.slug}/${y}`),
   );
   return [...PAGES, "/library", ...KINDS.map((k) => `/library/${k.slug}`), ...years].map((p) => ({
     url: p === "/" ? SITE : SITE + p,

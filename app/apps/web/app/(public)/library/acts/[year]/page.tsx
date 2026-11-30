@@ -4,7 +4,11 @@ import { YearPage } from "../../listings";
 export const revalidate = 604800;
 // every year's list is built at deploy (public-law d6)
 export async function generateStaticParams() {
-  const years = new Set((await libraryRows()).filter((r) => r.kind === "acts" && r.year).map((r) => String(r.year)));
+  const years = new Set(
+    (await libraryRows())
+      .filter((r) => r.kind === "acts" && r.year && r.year <= new Date().getFullYear())
+      .map((r) => String(r.year)),
+  );
   return [...years].map((year) => ({ year }));
 }
 

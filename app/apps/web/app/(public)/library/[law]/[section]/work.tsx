@@ -9,7 +9,7 @@ import { useTRPC } from "@/trpc/client";
 
 // The work on top of a section (public-law d3, d4). The cached page carries only the counts; a signed-in reader's
 // browser then asks for the amending laws and the judgments (signed-in procedures), so they are never in the page's
-// HTML. Signed out: placeholder rows, blurred, under a sign-up button that comes back here.
+// HTML (a brand-new account is retried while it is being set up). Signed out: placeholder rows, blurred, under a sign-up button that comes back here.
 
 const FAKE = ["Amendment Act, No. 00 of 0000", "Amendment Act, No. 00 of 0000", "Placeholder v Placeholder"];
 
@@ -25,9 +25,11 @@ export function SectionWork({
   const { isLoaded, userId } = useAuth();
   const trpc = useTRPC();
   const signedIn = isLoaded && !!userId;
-  const chunk = useQuery(trpc.corpus.chunk.queryOptions({ chunkId }, { enabled: signedIn && counts.amended > 0 }));
+  const chunk = useQuery(
+    trpc.corpus.chunk.queryOptions({ chunkId }, { enabled: signedIn && counts.amended > 0, retry: 8 }),
+  );
   const cited = useQuery(
-    trpc.corpus.citedBy.queryOptions({ chunkId, limit: 50 }, { enabled: signedIn && counts.cited > 0 }),
+    trpc.corpus.citedBy.queryOptions({ chunkId, limit: 50 }, { enabled: signedIn && counts.cited > 0, retry: 8 }),
   );
   const nothing = !counts.amended && !counts.cited;
 
@@ -48,6 +50,8 @@ export function SectionWork({
               <p className="text-[12px] font-medium tracking-wide text-muted-foreground uppercase">Amended by</p>
               {chunk.isPending ? (
                 <p className="mt-1 text-muted-foreground">Loading…</p>
+              ) : chunk.isError ? (
+                <p className="mt-1 text-muted-foreground">Could not load them. Reload the page to try again.</p>
               ) : (
                 <ol className="mt-1 space-y-1.5">
                   {chunk.data?.changed.map((c) => (
@@ -67,6 +71,8 @@ export function SectionWork({
               <p className="text-[12px] font-medium tracking-wide text-muted-foreground uppercase">Cited in</p>
               {cited.isPending ? (
                 <p className="mt-1 text-muted-foreground">Loading…</p>
+              ) : cited.isError ? (
+                <p className="mt-1 text-muted-foreground">Could not load them. Reload the page to try again.</p>
               ) : (
                 <ol className="mt-1 space-y-1.5">
                   {cited.data?.judgments.map((j) => (
@@ -74,7 +80,6 @@ export function SectionWork({
                       <Link href={`/doc/${j.docKey}#c${j.chunkId}`} className="hover:underline">
                         {j.title}
                       </Link>
-                      {j.decided && <span className="block text-muted-foreground">{j.decided}</span>}
                     </li>
                   ))}
                   {(cited.data?.total ?? 0) > 50 && (

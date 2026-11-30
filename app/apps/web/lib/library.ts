@@ -37,9 +37,13 @@ export const lawSection = (key: string, slug: string) =>
       const doc = await lawContents(key);
       const s = doc && sectionOf(doc.chunks, slug);
       if (!doc || !s) return null;
+      // a consolidated Constitution's Article is the 1978 Article of that number: judgments and amendments are
+      // linked to the 1978 text, so its counts and work are read there (Article 126: 0 on the 21st edition, 327 there)
+      const base = key.startsWith("constitution:") ? await lawContents("constitution") : null;
+      const workId = (base && sectionOf(base.chunks, slug)?.head.id) ?? s.head.id;
       const [texts, counts] = await Promise.all([
         library.texts({ parts: doc.parts, refs: s.pieces.map(({ uuid, part }) => ({ uuid, part })) }),
-        library.counts({ chunkId: s.head.id }),
+        library.counts({ chunkId: workId }),
       ]);
       const strip = <T extends { id: number; label: string | null; path: string | null }>(c: T) => ({
         id: c.id,
@@ -54,6 +58,7 @@ export const lawSection = (key: string, slug: string) =>
         head: { ...strip(s.head), slug: s.head.slug },
         prev: s.prev && { ...strip(s.prev), slug: s.prev.slug },
         next: s.next && { ...strip(s.next), slug: s.next.slug },
+        workId,
         text: joinPieces(texts),
         counts,
       };
