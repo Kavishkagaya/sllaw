@@ -239,6 +239,12 @@ named in words ("the principal Act", "the Constitution", a title in capitals) an
 to 297" for s.229). Not measured: how far range and name rules would lift the 78%; whether the mention sits at the
 context's middle. A careless pattern (nested quantifiers) hung for minutes: keep it bounded (`[^.;]{0,40}?`).
 
+**Constitution editions split an Article's links (2026-11-30, public-law, kb aggregates).** A link to an Article
+lands on whichever edition the citing text was resolved to: Article 126 is cited by 327 judgments on the 1978 text
+(`constitution`) and 0 on `constitution:21`; links to 41A sit on `constitution:17`, `:19`, `:20`, `:21` (the 18th
+Amendment's insert and repeal on `:20`). The public pages read an Article across every edition. Gap: 41A shows only
+the 18th Amendment as a change; the 19th to 21st replaced Chapter VIIA whole and leave no change link on the Article.
+
 ## Measuring it next
 
 - About 100 new gold links for the new forms (anaphora, same-law, in-quote, defined names, Constitution

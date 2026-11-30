@@ -237,6 +237,19 @@ in v1; an entity graph can be built later from the same per-file JSON.
   per 1,000, about what Gemini 3 Flash costs us (~$1.40). A key from AI Studio is blocked for Vision
   (`API_KEY_SERVICE_BLOCKED`) until Cloud Vision is added to the key's API restrictions. Script: session scratchpad
   (`ocr/vision_test.py`), not kept. **Decided (user, 2026-11-17): keep Gemini 3 Flash; Vision not wired.**
+- **Public library (public-law #99, 2026-11-30):** `/library` pages are ISR (built on first visit, a week's
+  expiry, refreshed per law by publish's POST to `/api/webhooks/library` with `LIBRARY_REVALIDATE_SECRET`; staging
+  needs Vercel's Protection Bypass for Automation, header `x-vercel-protection-bypass`). The library's reads are an
+  api router with no HTTP route; `corpus.doc` is signed-in only. Official PDFs (parliament.lk, documents.gov.lk) are
+  copied to their own public R2 bucket served by Cloudflare on files.hulft.app. **Cloudflare (docs read 2026-11-30):**
+  a subdomain zone is Enterprise-only and a partial (CNAME) setup Business+ (developers.cloudflare.com/dns/zone-setups/),
+  so on Free a Cloudflare-served name under hulft.app needs the whole zone on Cloudflare (user chose to move it); an R2
+  custom domain must be a zone in the same account and exposes the whole bucket; r2.dev is for development only;
+  Workers Free 100,000 requests/day; R2 Class B 10M/month free, egress free. **Vercel firewall (docs read
+  2026-11-30):** rate-limit rules Hobby 1 (within 3 custom rules), Pro 40; the Bot Protection managed ruleset (all
+  plans) challenges non-browser clients and excludes verified bots such as Googlebot; `bot_name`/`bot_status`
+  conditions are for Priority projects on Pro and Enterprise only (vercel.com/docs/bot-management). Not found in the
+  docs: the ISR read/write price per plan.
 - **Production and staging (prod-infra #86, 2026-11-29):** production is hulft.app (bought in Vercel, $9.99 first year,
   $15 renewal): Neon hulft-prod (Singapore, free), R2 hulft-files (APAC, CORS PUT from https://hulft.app only; token
   `hulft-prod: R2 hulft-files`, and `hulft-prod: Workers AI` for embeddings), Zilliz `files_prod`, Clerk production
