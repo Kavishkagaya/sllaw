@@ -249,7 +249,10 @@ in v1; an entity graph can be built later from the same per-file JSON.
   2026-11-30):** rate-limit rules Hobby 1 (within 3 custom rules), Pro 40; the Bot Protection managed ruleset (all
   plans) challenges non-browser clients and excludes verified bots such as Googlebot; `bot_name`/`bot_status`
   conditions are for Priority projects on Pro and Enterprise only (vercel.com/docs/bot-management). Not found in the
-  docs: the ISR read/write price per plan.
+  docs: the ISR read/write price per plan. Checked in Search Console after release (2026-11-30): with Bot Protection
+  on Challenge and the /library rate limit, Google fetched all four library sitemaps (85,751 URLs) and the live URL
+  test of /library/act-11-1995/32 got the full page (text and counts, no challenge), so Googlebot gets through; plain
+  curl gets 429 challenge. Indexing was requested for that page.
 - **Production and staging (prod-infra #86, 2026-11-29):** production is hulft.app (bought in Vercel, $9.99 first year,
   $15 renewal): Neon hulft-prod (Singapore, free), R2 hulft-files (APAC, CORS PUT from https://hulft.app only; token
   `hulft-prod: R2 hulft-files`, and `hulft-prod: Workers AI` for embeddings), Zilliz `files_prod`, Clerk production
