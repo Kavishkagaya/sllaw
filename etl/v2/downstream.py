@@ -12,7 +12,7 @@ otherwise, because they change what the app sees (kb.*, the search index).
   embed     per chunk: same id and text hash in the index -> nothing; else embed (bge-m3). Ids gone -> deleted.
             Reads kb (what the app sees). Target: the live Zilliz collection `chunks` (Int64 id = vid(uuid), see below).
 """
-import hashlib, json, os
+import hashlib, json, os, re, urllib.request
 
 import psycopg2
 
@@ -180,6 +180,7 @@ def publish(state, apply=False):
         c.execute("DELETE FROM published WHERE key = ANY(%s)", (gone,))
     state.commit()   # the app sees the whole release at once, or nothing of it
     out["mb_after_publish"] = db_mb(state)
+    out["library"] = tell_library(state, changed + gone)
     # and again for kb, now that the release is in: the deleted rows of every republished document are still in
     # its files (a full republish left 205 MB of them until the next publish, run cebb22bc, #85)
     vac = psycopg2.connect(os.environ["V2_DATABASE_URL"])
@@ -188,6 +189,42 @@ def publish(state, apply=False):
     finally:
         vac.close()
     return out
+
+
+LAW = re.compile(r"^(act|law|cap|cap1956|amendment):|^constitution")
+
+
+def library_keys(state, keys):
+    """The laws whose public pages a release changes: the replaced laws, and the laws the replaced documents (a new
+    judgment too) cite or change, whose counts move. Keys only; the join stays in the database."""
+    with state.cursor() as c:
+        c.execute("SELECT DISTINCT dst_doc FROM kb.links WHERE src_doc = ANY(%s) AND dst_doc IS NOT NULL", (keys,))
+        cited = [r[0] for r in c.fetchall()]
+    state.commit()
+    return sorted({k for k in [*keys, *cited] if LAW.match(k)})
+
+
+def tell_library(state, keys):
+    """POST the release's laws to each site's /api/webhooks/library (public-law #99): their pages and the library's
+    lists are rebuilt on their next visit. LIBRARY_REVALIDATE_URLS (comma-separated: hulft.app, staging.hulft.app)
+    and LIBRARY_REVALIDATE_SECRET; unset, nothing is sent. A failed call is reported, never fatal: every page also
+    expires within a week."""
+    urls = [u for u in os.environ.get("LIBRARY_REVALIDATE_URLS", "").split(",") if u.strip()]
+    secret = os.environ.get("LIBRARY_REVALIDATE_SECRET", "")
+    if not urls or not secret:
+        return "not configured"
+    laws = library_keys(state, keys)
+    body = json.dumps({"keys": laws}).encode()
+    res = {}
+    for u in urls:
+        req = urllib.request.Request(u.strip(), data=body, method="POST", headers={
+            "authorization": f"Bearer {secret}", "content-type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                res[u.strip()] = json.loads(r.read()).get("revalidated")
+        except Exception as e:   # noqa: BLE001 (reported in the run's output, the release stays in)
+            res[u.strip()] = f"failed: {e}"
+    return {"laws": len(laws), "sites": res}
 
 
 def db_mb(state):
