@@ -4,7 +4,7 @@ import { SignUp } from "@clerk/nextjs";
 // section's "Sign up to see which"). Only a /library path is taken from the query, so it is no open redirect.
 export default async function Page({ searchParams }: { searchParams: Promise<{ redirect_url?: string }> }) {
   const back = (await searchParams).redirect_url;
-  const to = back && /^\/library\/[\w%.-]+(\/[\w%.-]+)?$/.test(back) ? back : "/cases/new";
+  const to = back && /^\/library(\/[\w%.-]+){0,2}$/.test(back) ? back : "/cases/new";
   return (
     <div className="flex flex-col items-center gap-4">
       <SignUp forceRedirectUrl={to} />
