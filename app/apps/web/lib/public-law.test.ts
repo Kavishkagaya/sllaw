@@ -7,6 +7,7 @@ describe("library slugs", () => {
       "act:11/1995",
       "law:4/1978",
       "cap:101",
+      "cap:235@5648", // the second Chapter 235 of the 1980 listing
       "cap1956:75",
       "amendment:21",
       "constitution",

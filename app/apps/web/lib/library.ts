@@ -4,6 +4,7 @@
 // marked stale and rebuilt on the next visit; everything else stays. Every entry also expires after a week.
 import { library } from "@sllaw/api";
 import { unstable_cache } from "next/cache";
+import { cache } from "react";
 import { lawName, titleCase } from "@/lib/law";
 import { joinPieces, kindOf, type Row, sectionOf, slugOf } from "@/lib/public-law";
 
@@ -30,42 +31,34 @@ export const lawContents = (key: string) =>
   unstable_cache(() => library.contents({ key }), ["law-contents", key], { tags: [lawTag(key)], revalidate: WEEK })();
 
 /** One section's page data: its text (from R2), its neighbours, and its counts (numbers only: which laws amend it
- *  and which judgments cite it are never read here, so a signed-out page cannot carry them). */
-export const lawSection = (key: string, slug: string) =>
-  unstable_cache(
-    async () => {
-      const doc = await lawContents(key);
-      const s = doc && sectionOf(doc.chunks, slug);
-      if (!doc || !s) return null;
-      // a consolidated Constitution's Article is the 1978 Article of that number: judgments and amendments are
-      // linked to the 1978 text, so its counts and work are read there (Article 126: 0 on the 21st edition, 327 there)
-      const base = key.startsWith("constitution:") ? await lawContents("constitution") : null;
-      const workId = (base && sectionOf(base.chunks, slug)?.head.id) ?? s.head.id;
-      const [texts, counts] = await Promise.all([
-        library.texts({ parts: doc.parts, refs: s.pieces.map(({ uuid, part }) => ({ uuid, part })) }),
-        library.counts({ chunkId: workId }),
-      ]);
-      const strip = <T extends { id: number; label: string | null; path: string | null }>(c: T) => ({
-        id: c.id,
-        label: c.label,
-        path: c.path,
-      });
-      return {
-        key,
-        title: doc.title,
-        year: doc.year,
-        pdf: doc.pdf,
-        head: { ...strip(s.head), slug: s.head.slug },
-        prev: s.prev && { ...strip(s.prev), slug: s.prev.slug },
-        next: s.next && { ...strip(s.next), slug: s.next.slug },
-        workId,
-        text: joinPieces(texts),
-        counts,
-      };
-    },
-    ["law-section", key, slug],
-    { tags: [lawTag(key)], revalidate: WEEK },
-  )();
+ *  and which judgments cite it are never read here, so a signed-out page cannot carry them). Not a cache entry of its
+ *  own: the page is (ISR), and it is tagged through lawContents; react's cache shares one read between the page and
+ *  its metadata. */
+export const lawSection = cache(async (key: string, slug: string) => {
+  const doc = await lawContents(key);
+  const s = doc && sectionOf(doc.chunks, slug);
+  if (!doc || !s) return null;
+  const [texts, counts] = await Promise.all([
+    library.texts({ parts: doc.parts, refs: s.pieces.map(({ uuid, part }) => ({ uuid, part })) }),
+    library.counts({ key, label: s.head.label, chunkId: s.head.id }),
+  ]);
+  const strip = <T extends { id: number; label: string | null; path: string | null }>(c: T) => ({
+    id: c.id,
+    label: c.label,
+    path: c.path,
+  });
+  return {
+    key,
+    title: doc.title,
+    year: doc.year,
+    pdf: doc.pdf,
+    head: { ...strip(s.head), slug: s.head.slug },
+    prev: s.prev && { ...strip(s.prev), slug: s.prev.slug },
+    next: s.next && { ...strip(s.next), slug: s.next.slug },
+    text: joinPieces(texts),
+    counts,
+  };
+});
 
 /** The library sitemaps: laws are split by a hash of their key into this many files (~81,000 section URLs, under
  *  Google's 50,000 a file). */

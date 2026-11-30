@@ -1,5 +1,5 @@
 import { libraryRows } from "@/lib/library";
-import { YearPage } from "../../listings";
+import { YearPage, yearMetadata } from "../../listings";
 
 export const revalidate = 604800;
 // every year's list is built at deploy (public-law d6)
@@ -10,6 +10,10 @@ export async function generateStaticParams() {
       .map((r) => String(r.year)),
   );
   return [...years].map((year) => ({ year }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ year: string }> }) {
+  return yearMetadata("acts", (await params).year);
 }
 
 export default async function Page({ params }: { params: Promise<{ year: string }> }) {
