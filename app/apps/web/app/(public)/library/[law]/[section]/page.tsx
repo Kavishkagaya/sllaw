@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { fileUrl } from "@/lib/files";
 import { lawName, textAs, titleCase } from "@/lib/law";
 import { lawSection } from "@/lib/library";
 import { keyOf, partName, sectionName, slugOf, splitPath } from "@/lib/public-law";
@@ -36,9 +37,6 @@ export async function generateMetadata(p: Params): Promise<Metadata> {
   };
 }
 
-// the public copies of the official PDFs (Cloudflare, straight from R2; never through this app)
-const FILES = process.env.NEXT_PUBLIC_LIBRARY_FILES_URL;
-
 export default async function SectionPage(p: Params) {
   const s = await load(p);
   if (!s) notFound();
@@ -51,7 +49,8 @@ export default async function SectionPage(p: Params) {
     [title, law],
     ...(part ? ([[partName(part).split(",")[0] ?? part, null]] as [string, null][]) : []),
   ];
-  const pdf = FILES && s.pdf ? `${FILES}/${s.pdf}` : null;
+  // the official print, from R2 through Cloudflare (files.hulft.app, signed: lib/files.ts); never through this app
+  const pdf = s.pdf ? fileUrl(s.pdf) : null;
   const near = (x: typeof prev) =>
     x && `${sectionName(key, x)}${splitPath(x.path).note ? `, ${splitPath(x.path).note}` : ""}`;
 

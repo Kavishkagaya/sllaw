@@ -180,10 +180,7 @@ def publish(state, apply=False):
         c.execute("DELETE FROM published WHERE key = ANY(%s)", (gone,))
     state.commit()   # the app sees the whole release at once, or nothing of it
     out["mb_after_publish"] = db_mb(state)
-    # the sites first: the PDF copy can run long and Neon closes a connection left idle (the PDFs a page links to
-    # are copied minutes later; the first full copy, ~2,764 files, is run once by hand)
     out["library"] = tell_library(state, changed + gone)
-    out["library_pdfs"] = sync_library_pdfs(state)
     # and again for kb, now that the release is in: the deleted rows of every republished document are still in
     # its files (a full republish left 205 MB of them until the next publish, run cebb22bc, #85)
     vac = psycopg2.connect(os.environ["V2_DATABASE_URL"])
@@ -205,41 +202,6 @@ def library_keys(state, keys):
         cited = [r[0] for r in c.fetchall()]
     state.commit()
     return sorted({k for k in [*keys, *cited] if LAW.match(k)})
-
-
-# the official prints (Government Printer, Parliament): the only source files the public library shows. The app's
-# rule is the same (app/packages/etl_db/src/corpus.ts, OFFICIAL)
-OFFICIAL_SQL = (r"key ~ '^(act|law|cap|cap1956|amendment):|^constitution' AND source_key LIKE '%.pdf'"
-                r" AND source_url ~ '^https?://(www\.)?(parliament\.lk|documents\.gov\.lk)/'")   # laws only, no gazettes
-
-
-def sync_library_pdfs(state, s3=None):
-    """Copy the official PDFs the public library shows into their own public bucket (LIBRARY_PDF_BUCKET, served by
-    Cloudflare at files.hulft.app; public-law #99), under the same key, so nothing else in R2 is reachable. Only the
-    ones it lacks; R2 -> memory -> R2, nothing on disk. Unset, nothing is done; a failure is reported, never fatal."""
-    pub = os.environ.get("LIBRARY_PDF_BUCKET")
-    if not pub:
-        return "not configured"
-    with state.cursor() as c:
-        c.execute(f"SELECT DISTINCT source_key FROM kb.docs WHERE {OFFICIAL_SQL}")
-        want = {r[0] for r in c.fetchall()}
-    state.commit()
-    try:
-        if s3 is None:
-            s3, src = B.r2()
-        else:
-            src = os.environ["R2_BUCKET"]
-        have = set()
-        for page in s3.get_paginator("list_objects_v2").paginate(Bucket=pub):
-            have.update(o["Key"] for o in page.get("Contents", []))
-        todo = sorted(want - have)
-        for k in todo:
-            body = s3.get_object(Bucket=src, Key=k)["Body"].read()
-            s3.put_object(Bucket=pub, Key=k, Body=body, ContentType="application/pdf",
-                          CacheControl="public, max-age=31536000, immutable")   # content-hash names never change
-        return {"official": len(want), "copied": len(todo)}
-    except Exception as e:   # noqa: BLE001 (reported in the run's output; the next run copies what is missing)
-        return f"failed: {e}"
 
 
 def tell_library(state, keys):
