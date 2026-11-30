@@ -114,6 +114,7 @@ if not r or r[0] != "ask":
     print("FAIL neon run_sql should ask")
 
 # release gate, in a throwaway repo: origin/main, then a code commit on a branch
+import json  # noqa: E402
 import subprocess  # noqa: E402
 import tempfile  # noqa: E402
 
@@ -163,6 +164,32 @@ with tempfile.TemporaryDirectory() as d:
         if got != want:
             bad += 1
             print(f"FAIL gate {cmd!r} after {rep}: got {got}, want {want}")
+    # a brief the user let go out on security alone ("semantic": false, agreed, in the commit's tree)
+    g("checkout", "-q", "-b", "feat2", "main")
+    os.makedirs(os.path.join(d, "docs", "features"), exist_ok=True)
+    for st, want in (("scoping", "deny"), ("agreed", None)):
+        open(os.path.join(d, "docs", "features", "f.json"), "w").write(json.dumps({"status": st, "semantic": False}))
+        open(os.path.join(d, "b.ts"), "w").write(st)
+        g("add", "-A")
+        g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", st)
+        report(g("rev-parse", "HEAD"), "security", "PASS")
+        n += 1
+        if gate("gh pr create --fill") != want:
+            bad += 1
+            print(f"FAIL gate: security-only brief ({st}) should give {want}")
+    # another work's branch, cut after that brief reached main: the brief is in its tree but not its change (H1)
+    g("update-ref", "refs/remotes/origin/main", "HEAD")
+    g("checkout", "-q", "-b", "feat3")
+    open(os.path.join(d, "c.ts"), "w").write("x")
+    g("add", "-A")
+    g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "other work")
+    report(g("rev-parse", "HEAD"), "security", "PASS")
+    n += 1
+    if gate("gh pr create --fill") != "deny":
+        bad += 1
+        print("FAIL gate: another brief's semantic false must not let other work out")
+    g("update-ref", "refs/remotes/origin/main", g("rev-parse", "main"))
+    g("checkout", "-q", "feat")
     open(os.path.join(d, "NOTES.md"), "w").write("x\n")             # a new docs-only commit needs no validation
     g("add", "NOTES.md")
     g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "docs")
@@ -221,6 +248,7 @@ with tempfile.TemporaryDirectory() as d:
         ("code edit while scoping", edit("Write", code, content="x"), "deny"),
         ("sign-off asks the user", edit("Write", bp, content=json.dumps({**brief, "status": "agreed"})), "ask"),
         ("preview asks the user", edit("Write", bp, content=json.dumps({**brief, "preview": True})), "ask"),
+        ("no semantic validation asks", edit("Write", bp, content=json.dumps({**brief, "semantic": False})), "ask"),
     ]
     put({**brief, "preview": True})
     checks.append(("code edit in a preview", edit("Write", code, content="x"), None))

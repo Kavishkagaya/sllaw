@@ -117,8 +117,26 @@ def git_out(where, *args):
     return r.stdout.strip() if r.returncode == 0 else None
 
 
-def passed(common, sha):
-    for v in VALIDATORS:
+def needed(where, sha):
+    # 2026-11-30 (user, public-law): a brief may go out on the security report alone ("semantic": false, set on a
+    # permission prompt: the builder's own walks already covered what the semantic validator would re-walk). Read from
+    # the briefs in that commit's tree, so the commit carries the user's choice; only a brief this work changed (since its
+    # merge-base with origin/main) counts, so another brief's choice never lets this work out (security H1).
+    base = git_out(where, "merge-base", "origin/main", sha) or sha
+    names = (git_out(where, "diff", "--name-only", base, sha, "--", "docs/features/") or "").split()
+    for name in names:
+        if name.endswith(".json"):
+            try:
+                b = json.loads(git_out(where, "show", f"{sha}:{name}") or "")
+            except ValueError:
+                continue
+            if isinstance(b, dict) and b.get("status") == "agreed" and b.get("semantic") is False:
+                return ("security",)
+    return VALIDATORS
+
+
+def passed(common, sha, where=None):
+    for v in needed(where, sha) if where else VALIDATORS:
         try:
             with open(os.path.join(common, "validation", sha, v + ".md")) as f:
                 if f.readline().strip() != "VERDICT: PASS":
@@ -135,7 +153,7 @@ def promote_gate(where):
         return "deny", "Could not resolve origin/main to check its validation. Fetch it first."
     vdir = os.path.join(common, "validation")
     for sha in os.listdir(vdir) if os.path.isdir(vdir) else []:
-        if passed(common, sha) and subprocess.run(
+        if passed(common, sha, where) and subprocess.run(
                 ["git", "-C", where, "diff", "--quiet", sha, head, "--", ".", ":!docs", ":!*.md"],
                 capture_output=True).returncode == 0:
             return None
@@ -200,7 +218,7 @@ def release_gate(cmd, cwd):
     if not files or all(f.endswith(".md") or f.startswith("docs/") for f in files):
         return None  # nothing new, or only docs and briefs: no feature to validate
     missing = []
-    for v in VALIDATORS:
+    for v in needed(where, sha):
         path = os.path.join(common, "validation", sha, v + ".md")
         try:
             with open(path) as f:
@@ -471,6 +489,9 @@ def brief_edit(tool, inp):
     if new.get("neon_branch") is False and old.get("neon_branch") is not False:
         return "ask", (f"\"{new.get('title')}\" without its own database: its branch would run the app on the main "
                        "(production) database (migrations stay refused). Allow?")
+    if new.get("semantic") is False and old.get("semantic") is not False:
+        return "ask", (f"\"{new.get('title')}\" goes out on the security validator alone (no semantic validation). "
+                       "Allow?")
     if new.get("preview") and not old.get("preview"):
         return "ask", f"Build a preview of \"{new.get('title')}\" for the user to see before agreeing its scope?"
     if was == "scoping" and status == "agreed":

@@ -39,5 +39,8 @@ reopening to `scoping`); code under `app/` and `etl/` can be edited only on the 
 branch is checked out, `app/apps/web/.env.local` points `DATABASE_URL` at it (production's is kept as `.env.main`);
 the guard refuses running the app, evals or migrations on a brief's branch that points at production. ETL work has none (`null`); `false` means the user chose none for an app brief (2026-11-15): it runs on the main database, no migrations.
 
+**`semantic`**: `false` means the user let this brief go out on the security validator alone (2026-11-30); the
+release gate then asks only for `security.md`. Setting it asks the user.
+
 **Size it to the work** (Fowler on spec tools: a bug fix turned into 16 acceptance criteria is overkill). A bug fix
 is one done-check and one scenario; a feature has a few of each. ETL work uses `"branch": "main"`.
