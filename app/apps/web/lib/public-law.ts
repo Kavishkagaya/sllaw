@@ -121,3 +121,10 @@ export function contentsOf(chunks: Head[]) {
   }
   return groups;
 }
+
+/** The official document a public page may link to: only a government site (Parliament, the Government Printer),
+ *  never lankalaw or any other copy (user, 2026-11-30). Its host, for the link's text; null for anything else. */
+export function officialSource(url: string | null | undefined) {
+  const m = url?.match(/^https?:\/\/((?:www\.)?(parliament\.lk|documents\.gov\.lk))\//i);
+  return m && url ? { url, site: m[2]!.toLowerCase() } : null;
+}

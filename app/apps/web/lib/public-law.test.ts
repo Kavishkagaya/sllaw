@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { joinPieces, keyOf, sectionOf, sectionsOf, slugOf } from "./public-law";
+import { joinPieces, keyOf, officialSource, sectionOf, sectionsOf, slugOf } from "./public-law";
 
 describe("library slugs", () => {
   it("round-trips every law kind", () => {
@@ -51,5 +51,23 @@ describe("sections", () => {
   it("runs on a piece cut mid-sentence", () => {
     expect(joinPieces(["The court may", "set aside."])).toBe("The court may set aside.");
     expect(joinPieces(["(1) First.", "(2) Second."])).toBe("(1) First.\n\n(2) Second.");
+  });
+});
+
+describe("source link", () => {
+  it("links only a government site's document", () => {
+    expect(officialSource("https://www.parliament.lk/uploads/acts/gbills/english/6123.pdf")?.site).toBe(
+      "parliament.lk",
+    );
+    expect(officialSource("https://documents.gov.lk/files/act/1995/11/11-1995_E.pdf")?.site).toBe("documents.gov.lk");
+    for (const u of [
+      "https://www.lankalaw.net/2019/04/arbitration-act.html",
+      "http://www.commonlii.org/lk/legis/num_act/aa111995135/",
+      "https://citizenslanka.org/wp-content/uploads/x.pdf",
+      "https://parliament.lk.evil.com/x.pdf",
+      "https://documents.gov.lk.example.org/x.pdf",
+      null,
+    ])
+      expect(officialSource(u)).toBeNull();
   });
 });

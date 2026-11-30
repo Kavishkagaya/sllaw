@@ -446,25 +446,21 @@ export async function lawList() {
     .orderBy(desc(docs.year), docs.key);
 }
 
-/** Sites whose PDFs are the official print (Government Printer, Parliament): only these are shown beside the text. */
-const OFFICIAL = /^https?:\/\/(www\.)?(parliament\.lk|documents\.gov\.lk)\//;
-
 /** A law's contents for the public pages: its chunks in order (ids, labels, paths, where their text is; no text),
- *  and `pdf`, its stored source file when that is an official PDF (else null; never the source's address). */
+ *  its text parts' R2 keys, and the address it was fetched from (the page links it only when it is a government
+ *  site: apps/web lib/public-law.ts officialSource). */
 export async function lawContents(key: string) {
   const [doc] = await db
-    .select({ ...docCols, sourceUrl: docs.sourceUrl, sourceKey: docs.sourceKey, parts: docs.parts })
+    .select({ ...docCols, parts: docs.parts, sourceUrl: docs.sourceUrl })
     .from(docs)
     .where(eq(docs.key, key));
   if (!doc) return null;
-  const { sourceUrl, sourceKey, ...d } = doc;
   const rows = await db
     .select({ id: chunks.id, label: chunks.label, path: chunks.path, uuid: chunks.uuid, part: chunks.part })
     .from(chunks)
     .where(eq(chunks.docKey, key))
     .orderBy(asc(chunks.seq));
-  const pdf = sourceKey?.endsWith(".pdf") && OFFICIAL.test(sourceUrl ?? "") ? sourceKey : null;
-  return { ...named(d), pdf, chunks: rows };
+  return { ...named(doc), chunks: rows };
 }
 
 /** The text of some chunks of one law (a section's pieces), in the order given, from the law's text parts in R2
