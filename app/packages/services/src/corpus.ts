@@ -2,6 +2,7 @@ import {
   amendsOf,
   changedBy,
   chunksById,
+  chunkTexts,
   citedBy,
   coverageCounts,
   docInfo,
@@ -11,13 +12,17 @@ import {
   lawChanges,
   lawContents,
   lawList,
+  sitemapLaws,
 } from "@sllaw/etl_db";
 import { asChunk, asOf } from "./agent";
 
 export const getDoc = (key: string) => docWithChunks(key);
-/** The public library's list of laws and one law's contents (no text). */
+/** The public library: every law's key, title, year; one law's contents (no text, its official PDF if any); the text
+ *  of a few of its chunks (a section's pieces). Called by the public pages on the server only, never over the API. */
 export const getLawList = () => lawList();
 export const getLawContents = (key: string) => lawContents(key);
+export const getChunkTexts = chunkTexts;
+export const getSitemapLaws = sitemapLaws;
 /** The stored PDF or HTML a law was built from, signed for 15 minutes (the viewer beside its text). */
 export const getDocSource = (key: string) => docSource(key);
 

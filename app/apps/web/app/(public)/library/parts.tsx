@@ -1,20 +1,9 @@
 import Link from "next/link";
-import { lawName, titleCase } from "@/lib/law";
-import { KINDS, type Kind, kindOf, type Row, slugOf } from "@/lib/public-law";
-import { serverApi } from "@/trpc/server";
+import { KINDS, type Kind, kindOf, type Row } from "@/lib/public-law";
 
-// Shared by the public law pages (PREVIEW, public-law): the rows, the breadcrumb, the page head.
+// Shared by the public law pages (public-law #99): the rows, the breadcrumb, the page head.
 
-export async function libraryRows(): Promise<Row[]> {
-  const laws = await (await serverApi()).corpus.laws();
-  return laws.map((l) => ({
-    slug: slugOf(l.key),
-    title: titleCase((l.title ?? lawName(l.key)).trim()),
-    name: lawName(l.key),
-    year: l.year,
-    kind: kindOf(l.key).slug,
-  }));
-}
+export { libraryRows } from "@/lib/library";
 
 export const rowsOf = (rows: Row[], k: Kind) => rows.filter((r) => r.kind === k.slug);
 export const kindBySlug = (slug: string) => KINDS.find((k) => k.slug === slug)!;

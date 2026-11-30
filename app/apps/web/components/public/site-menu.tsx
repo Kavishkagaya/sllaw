@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@clerk/nextjs";
 import { MenuIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -7,7 +8,8 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 // The public header's menu on a phone (landing-motion): the links, Sign in and the theme behind one button, so the
 // bar holds only the logo, Start free and this. Closes on a pick, on Escape, and when the page scrolls.
-export function SiteMenu({ nav, signedIn }: { nav: { href: string; label: string }[]; signedIn: boolean }) {
+export function SiteMenu({ nav }: { nav: { href: string; label: string }[] }) {
+  const signedIn = !!useAuth().userId;
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;

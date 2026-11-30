@@ -3,7 +3,12 @@ import { KINDS } from "@/lib/public-law";
 import { FindAny } from "./filter-list";
 import { libraryRows, rowsOf, shell } from "./parts";
 
-export const metadata = { title: "Library" };
+export const metadata = {
+  title: "Library: the law of Sri Lanka, section by section",
+  description:
+    "The Constitution, Acts, Laws and the Revised Editions of Sri Lanka, section by section, from the official texts.",
+};
+export const revalidate = 604800;
 
 const WHAT: Record<string, string> = {
   constitution: "The 1978 Constitution, each consolidated edition, and the Amendments that made them.",

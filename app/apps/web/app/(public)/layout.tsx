@@ -1,12 +1,11 @@
-import { auth } from "@clerk/nextjs/server";
 import { SiteFooter, SiteHeader } from "@/components/public/site";
 
-// The public site: open without a session (proxy.ts); a signed-in visitor gets "Open Hulft" in the header.
-export default async function PublicLayout({ children }: { children: React.ReactNode }) {
-  const { userId } = await auth();
+// The public site: open without a session (proxy.ts); a signed-in visitor gets "Open Hulft" in the header, decided in the
+// browser so these pages can be cached.
+export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-svh bg-background text-foreground">
-      <SiteHeader signedIn={!!userId} />
+      <SiteHeader />
       {children}
       <SiteFooter />
     </div>

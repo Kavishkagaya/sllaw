@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { titleCase } from "@/lib/law";
+import { lawContents } from "@/lib/library";
 import { contentsOf, keyOf, partName, sectionName, slugOf, splitPath } from "@/lib/public-law";
-import { serverApi } from "@/trpc/server";
 import { Head, libraryRows, shell } from "../parts";
 
-// PREVIEW (public-law): the Constitution as most recently consolidated, Chapter by Chapter, beside its other editions
+// (public-law #99) the Constitution as most recently consolidated, Chapter by Chapter, beside its other editions
 // and the Amendments.
+export const revalidate = 604800;
+
 export default async function ConstitutionPage() {
   const rows = await libraryRows();
   const editions = rows
@@ -22,7 +24,8 @@ export default async function ConstitutionPage() {
     .filter((r) => r.slug.startsWith("amendment"))
     .sort((a, b) => a.slug.localeCompare(b.slug, undefined, { numeric: true }));
   const latest = editions.at(-1);
-  const doc = latest ? await (await serverApi()).corpus.contents({ key: keyOf(latest.slug) }) : null;
+  const latestKey = latest && keyOf(latest.slug);
+  const doc = latestKey ? await lawContents(latestKey) : null;
   const key = doc?.key ?? "constitution";
   return (
     <main className={shell}>
@@ -44,7 +47,7 @@ export default async function ConstitutionPage() {
                   {g.secs.map((s) => (
                     <li key={s.id}>
                       <Link
-                        href={`/library/${slugOf(key)}/${encodeURIComponent(s.label ?? "")}`}
+                        href={`/library/${slugOf(key)}/${encodeURIComponent(s.slug)}`}
                         className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 px-1 py-2.5 hover:bg-accent"
                       >
                         <span className="font-law font-semibold text-[#7d1d2c] tabular-nums dark:text-[#e6a9b3]">

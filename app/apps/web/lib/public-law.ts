@@ -1,4 +1,4 @@
-// The public law pages' URLs and names (PREVIEW, public-law): act:11/1995 <-> act-11-1995, a section by its label.
+// The public law pages' URLs and names (public-law #99): act:11/1995 <-> act-11-1995, a section by its label.
 
 /** The library's kinds, in the order a lawyer looks for them; each has its own listing page under /library/<slug>. */
 export const KINDS = [
@@ -26,14 +26,18 @@ export const kindOf = (key: string) => KINDS.find((k) => k.test(key)) ?? KINDS[1
 export const slugOf = (key: string) =>
   key === "constitution" ? "constitution-1978" : key.replace(":", "-").replaceAll("/", "-");
 
-export function keyOf(slug: string) {
+/** A library slug's law key, or null for anything that is not a law we publish (judgments and gazettes are not
+ *  public pages: /library/sc-... is a 404). */
+export function keyOf(slug: string): string | null {
   if (slug === "constitution-1978") return "constitution";
-  const [kind, ...rest] = slug.split("-");
-  if (rest.length === 2 && /^\d{4}$/.test(rest[1] ?? "")) return `${kind}:${rest[0]}/${rest[1]}`;
-  return `${kind}:${rest.join("-")}`;
+  const m = slug.match(/^(act|law)-(\w+)-(\d{4})$/) ?? slug.match(/^(cap|cap1956|amendment|constitution)-(\w+)$/);
+  if (!m) return null;
+  return m[3] ? `${m[1]}:${m[2]}/${m[3]}` : `${m[1]}:${m[2]}`;
 }
 
 export type Head = { id: number; label: string | null; path: string | null };
+/** A head chunk with where its text is (lawContents). */
+export type Chunk = Head & { uuid: string; part: number };
 
 /** A chunk's path "Part VII — AWARDS › section 32 — Application for setting aside." as its part and heading. */
 export function splitPath(path: string | null) {
@@ -51,8 +55,40 @@ export function partName(part: string) {
   return `${n}, ${words}`;
 }
 
-/** The sections a reader moves between: a law's head chunks with a label, in order (their pieces folded in). */
-export const sectionsOf = (chunks: Head[]) => chunks.filter((c) => c.label && !c.path?.endsWith("(cont.)"));
+const isCont = (c: Head) => !!c.path?.endsWith("(cont.)");
+
+/** The sections a reader moves between: a law's head chunks with a label, in order, each with its URL slug: the
+ *  label, and a repeated label (a law's second "Schedule") "-2", "-3". */
+export function sectionsOf<T extends Head>(chunks: T[]) {
+  const seen = new Map<string, number>();
+  return chunks
+    .filter((c) => c.label && !isCont(c))
+    .map((c) => {
+      const n = (seen.get(c.label!) ?? 0) + 1;
+      seen.set(c.label!, n);
+      return { ...c, slug: n > 1 ? `${c.label}-${n}` : c.label! };
+    });
+}
+
+/** One section by its slug: its head, every piece of it (the chunks after the head whose path names the same section,
+ *  "(cont.)" or not), and the sections either side. null when the law has no such section. */
+export function sectionOf<T extends Head>(chunks: T[], slug: string) {
+  const secs = sectionsOf(chunks);
+  const at = secs.findIndex((s) => s.slug === slug);
+  if (at < 0) return null;
+  const head = secs[at]!;
+  const base = (p: string | null) => (p ?? "").replace(/\s*\(cont\.\)\s*$/, "");
+  const pieces: T[] = [];
+  for (const c of chunks.slice(chunks.findIndex((c) => c.id === head.id))) {
+    if (pieces.length && ((c.label && !isCont(c)) || base(c.path) !== base(head.path))) break;
+    pieces.push(c);
+  }
+  return { head, pieces, prev: secs[at - 1] ?? null, next: secs[at + 1] ?? null };
+}
+
+/** A section's pieces as one text: a piece that stops mid-sentence runs on with a space, else a paragraph break. */
+export const joinPieces = (texts: string[]) =>
+  texts.reduce((t, x) => (t ? (/[.:;—-]\s*$/.test(t) ? `${t}\n\n${x.trim()}` : `${t} ${x.trim()}`) : x.trim()), "");
 
 /** "Section 32", "Article 126": what a section is called in a title. */
 export function sectionName(key: string, h: Head) {
@@ -68,7 +104,8 @@ export type Row = { slug: string; title: string; name: string; year: number | nu
  *  ("Part VII — AWARDS › section 32") or, where sections carry none (the Constitution's "Article 1"), from the
  *  heading chunk before them ("Chapter 1 — THE PEOPLE"). The law's opening (no path) is not a section. */
 export function contentsOf(chunks: Head[]) {
-  const groups: { part: string | null; secs: Head[] }[] = [];
+  const slugs = new Map(sectionsOf(chunks).map((s) => [s.id, s.slug]));
+  const groups: { part: string | null; secs: (Head & { slug: string })[] }[] = [];
   let current: string | null = null;
   for (const c of chunks) {
     if (c.path?.endsWith("(cont.)")) continue;
@@ -77,9 +114,10 @@ export function contentsOf(chunks: Head[]) {
       continue;
     }
     const part = splitPath(c.path).part ?? current;
+    const sec = { ...c, slug: slugs.get(c.id) ?? c.label };
     const last = groups.at(-1);
-    if (last && last.part === part) last.secs.push(c);
-    else groups.push({ part, secs: [c] });
+    if (last && last.part === part) last.secs.push(sec);
+    else groups.push({ part, secs: [sec] });
   }
   return groups;
 }
