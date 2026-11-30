@@ -1,0 +1,23 @@
+{
+  "title": "Piya Dasuna Foundation Act listed as 19/2102",
+  "slug": "act-19-2012-rekey",
+  "status": "agreed",
+  "branch": "main",
+  "issue": null,
+  "neon_branch": null,
+  "goal": "Fix the one Act whose year reads 2102 (user, 2026-11-30): lankalaw lists its 19-2012_E.pdf as 19/2102, so kb holds a duplicate act:19/2102 beside the real act:19/2012 (documents.gov.lk).",
+  "for_whom": "A lawyer browsing Acts by year: no Act from the year 2102, and the Piya Dasuna Foundation (Incorporation) Act shown once, under 2012.",
+  "done_check": [
+    {"id": "d1", "check": "After the pipeline's next publish, kb.docs has no key with a year after 2026 (act:19/2102 gone) and act:19/2012 is still there, built from documents.gov.lk."}
+  ],
+  "scenarios": [
+    {"id": "s1", "steps": "In kb: select key, year from kb.docs where year > 2026; and the row for act:19/2012.", "expect": "No rows; act:19/2012 with its documents.gov.lk source."}
+  ],
+  "out_of_scope": ["Other listing typos: none other has a year after 2026 (kb checked 2026-11-30)."],
+  "decisions": [
+    {"date": "2026-11-30", "note": "A rekey in etl/overrides.json (the listing is act:19/2012), not a reject: the file is the right Act, only its listed number is wrong. documents.gov.lk outranks lankalaw for Acts, so act:19/2012 keeps its file; publish deletes the gone key (downstream.py, 'gone')."}
+  ],
+  "progress": [
+    {"date": "2026-11-30", "note": "Rekey added to etl/overrides.json (the commit 'etl: rekey lankalaw's 19-2012_E.pdf'); etl.v2.test_v2 passes. Stale rows deleted in sllaw-etl in one transaction: docs act:19/2102 (cascades its chunks, mentions, links), documents act:19/2102 (listing 50734), 2 work items (build, links), 1 issue; act:19/2012 keeps its file. overrides.json copied to ampere (remote matched fc7cea9 first, md5 a199d5b8 after). d1 shows after the next publish (02:00 Colombo), which deletes the gone key from kb and its vectors. Not pushed: the release gate needs both validators."}
+  ]
+}

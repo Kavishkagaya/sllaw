@@ -108,6 +108,11 @@ Found 2026-11-07 by reading the current code:
   - `pin`: this document uses this listing (act:28/1969 → lankalaw's HTML; the top-ranked file is another law).
   - `reject`: never use this listing (parliament.lk 5684.pdf is Fugitive Persons 29/1969).
   - `rekey`: this listing is that document (parliament.lk 6284.pdf is act:42/2022, listed as 42/2023).
+    **A rekey of a listing already built under the wrong key leaves that key's `documents` row** (2026-11-30, act:19/2102,
+    lankalaw's 19-2012_E.pdf; the real act:19/2012 is documents.gov.lk's): stage 2 (`choose`) only upserts and never
+    deletes a key that lost its listing, on purpose (a site down must not drop its documents). Delete that one
+    `documents` row by hand (asks: production state); the next publish then finds the key gone and deletes it from kb
+    (`downstream.publish`, `gone`), and embed drops its vectors.
   Replaces `meta.wrong_file`, `etl.docs keys --fix` and hand-restored `acts` rows.
 - **Decided 2026-11-07: files stay at `source/<sha256>.<ext>`;** byte-identical files from two sources are stored
   once (553 parliament.lk PDFs are lankalaw's).

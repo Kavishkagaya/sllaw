@@ -155,6 +155,13 @@
       "reason": "a National State Assembly Law of 1978 (its title says Law), listed by lankalaw as an Act",
       "by": "v1 etl.structure act_key (1972/1978: the title decides)",
       "at": "2026-11-07"
+    },
+    {
+      "listing": "https://lankalaw.net/wp-content/uploads/2025/03/19-2012_E.pdf",
+      "key": "act:19/2012",
+      "reason": "Piya Dasuna Foundation (Incorporation) Act, No. 19 of 2012: lankalaw lists it as 19/2102 (the file is 19-2012_E.pdf); documents.gov.lk holds the same Act as 19/2012",
+      "by": "claude (user asked, 2026-11-30)",
+      "at": "2026-11-30"
     }
   ]
 }
