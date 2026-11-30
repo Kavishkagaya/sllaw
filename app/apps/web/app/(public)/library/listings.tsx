@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -5,6 +6,28 @@ import { FilterList } from "./filter-list";
 import { Head, kindBySlug, libraryRows, rowsOf, shell } from "./parts";
 
 // The listing pages a kind opens (PREVIEW, public-law): a year map, a year's list, an A-Z list.
+
+/** A kind's list in search results: "Acts of Sri Lanka", with how many and how they are listed. */
+export async function kindMetadata(kind: string): Promise<Metadata> {
+  const k = kindBySlug(kind);
+  const n = rowsOf(await libraryRows(), k).length;
+  const how = k.list === "years" ? "by the year they were passed" : "A to Z by title, with the chapter number";
+  return {
+    title: `${k.name}, Sri Lanka`,
+    description: `${n.toLocaleString()} ${k.name.split(",")[0]?.toLowerCase()} of Sri Lanka, ${how}, each section by section from the official texts.`,
+  };
+}
+
+/** One year's list in search results: "Acts of 1995", with the count. */
+export async function yearMetadata(kind: string, year: string): Promise<Metadata> {
+  const k = kindBySlug(kind);
+  const n = rowsOf(await libraryRows(), k).filter((r) => String(r.year) === year).length;
+  const what = k.name.split(",")[0];
+  return {
+    title: `${what} of ${year}, Sri Lanka`,
+    description: `The ${n} ${what?.toLowerCase()} of Sri Lanka passed in ${year}, each section by section from the official texts.`,
+  };
+}
 
 /** Acts, Laws: every year as a cell with its count, a decade to a row; a year with none is shown, dimmed. */
 export async function YearsPage({ kind }: { kind: string }) {

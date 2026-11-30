@@ -180,8 +180,10 @@ def publish(state, apply=False):
         c.execute("DELETE FROM published WHERE key = ANY(%s)", (gone,))
     state.commit()   # the app sees the whole release at once, or nothing of it
     out["mb_after_publish"] = db_mb(state)
-    out["library_pdfs"] = sync_library_pdfs(state)
+    # the sites first: the PDF copy can run long and Neon closes a connection left idle (the PDFs a page links to
+    # are copied minutes later; the first full copy, ~2,764 files, is run once by hand)
     out["library"] = tell_library(state, changed + gone)
+    out["library_pdfs"] = sync_library_pdfs(state)
     # and again for kb, now that the release is in: the deleted rows of every republished document are still in
     # its files (a full republish left 205 MB of them until the next publish, run cebb22bc, #85)
     vac = psycopg2.connect(os.environ["V2_DATABASE_URL"])
@@ -243,18 +245,25 @@ def sync_library_pdfs(state, s3=None):
 def tell_library(state, keys):
     """POST the release's laws to each site's /api/webhooks/library (public-law #99): their pages and the library's
     lists are rebuilt on their next visit. LIBRARY_REVALIDATE_URLS (comma-separated: hulft.app, staging.hulft.app)
-    and LIBRARY_REVALIDATE_SECRET; unset, nothing is sent. A failed call is reported, never fatal: every page also
+    and LIBRARY_REVALIDATE_SECRET (LIBRARY_VERCEL_BYPASS for staging); unset, nothing is sent. A failed call is reported, never fatal: every page also
     expires within a week."""
     urls = [u for u in os.environ.get("LIBRARY_REVALIDATE_URLS", "").split(",") if u.strip()]
     secret = os.environ.get("LIBRARY_REVALIDATE_SECRET", "")
     if not urls or not secret:
         return "not configured"
-    laws = library_keys(state, keys)
+    try:
+        laws = library_keys(state, keys)
+    except Exception as e:   # noqa: BLE001 (the release is in; pages expire within a week anyway)
+        return f"failed: {e}"
     body = json.dumps({"keys": laws}).encode()
     res = {}
     for u in urls:
+        # staging sits behind Vercel's Deployment Protection: its Protection Bypass for Automation secret
+        # (x-vercel-protection-bypass, vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection)
+        bypass = os.environ.get("LIBRARY_VERCEL_BYPASS")
         req = urllib.request.Request(u.strip(), data=body, method="POST", headers={
-            "authorization": f"Bearer {secret}", "content-type": "application/json"})
+            "authorization": f"Bearer {secret}", "content-type": "application/json",
+            **({"x-vercel-protection-bypass": bypass} if bypass else {})})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 res[u.strip()] = json.loads(r.read()).get("revalidated")

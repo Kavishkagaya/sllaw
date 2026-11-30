@@ -7,6 +7,11 @@ import { Head, libraryRows, shell } from "../parts";
 // (public-law #99) the Constitution as most recently consolidated, Chapter by Chapter, beside its other editions
 // and the Amendments.
 export const revalidate = 604800;
+export const metadata = {
+  title: "The Constitution of Sri Lanka, Article by Article",
+  description:
+    "The 1978 Constitution of Sri Lanka, each consolidated edition and the Amendments, Article by Article from the official texts.",
+};
 
 export default async function ConstitutionPage() {
   const rows = await libraryRows();

@@ -38,6 +38,7 @@ import {
   getLawContents,
   getLawList,
   getSectionCounts,
+  getSectionWork,
   getSitemapLaws,
   listCaseFiles,
   listCases,
@@ -281,6 +282,11 @@ export const appRouter = router({
     chunk: signedUser
       .input(z.object({ chunkId: z.number().int().positive() }))
       .query(({ input }) => getChunk(input.chunkId)),
+    // a section's work on the public library page, for a signed-in reader: the laws that changed it and the judgments
+    // that cite it (a Constitution Article's across every edition)
+    sectionWork: signedUser
+      .input(z.object({ key: z.string(), label: z.string().nullable(), chunkId: z.number().int().positive() }))
+      .query(({ input }) => getSectionWork(input.key, input.label, input.chunkId)),
     // the judgments citing a section (the source panel): the first `limit` and the total; all when left out
     citedBy: signedUser
       .input(z.object({ chunkId: z.number().int().positive(), limit: z.number().int().min(1).max(50).optional() }))
@@ -311,6 +317,8 @@ function removed(r: "removed" | "busy" | null, busy = FILE_BUSY) {
 export type AppRouter = typeof appRouter;
 export const createCaller = createCallerFactory(appRouter);
 
+const section = z.object({ key: z.string(), label: z.string().nullable(), chunkId: z.number().int().positive() });
+
 /** The public library (public-law #99): read by apps/web's cached /library pages on the server only. Not part of
  *  appRouter, so it has no HTTP route: no API returns the corpus to a signed-out client (no bulk path, d7). */
 const libraryRouter = router({
@@ -325,9 +333,7 @@ const libraryRouter = router({
     )
     .query(({ input }) => getChunkTexts(input.parts, input.refs)),
   // numbers only, never the amending laws or the judgments
-  counts: publicProcedure
-    .input(z.object({ chunkId: z.number().int().positive() }))
-    .query(({ input }) => getSectionCounts(input.chunkId)),
+  counts: publicProcedure.input(section).query(({ input }) => getSectionCounts(input.key, input.label, input.chunkId)),
   sitemap: publicProcedure
     .input(z.object({ shard: z.number().int().min(0), of: z.number().int().positive() }))
     .query(({ input }) => getSitemapLaws(input.shard, input.of)),

@@ -1,5 +1,6 @@
 import {
   amendsOf,
+  articleHeads,
   changedBy,
   chunksById,
   chunkTexts,
@@ -21,8 +22,9 @@ export const getDoc = (key: string) => docWithChunks(key);
  *  of a few of its chunks (a section's pieces). Called by the public pages on the server only, never over the API. */
 export const getLawList = () => lawList();
 export const getLawContents = (key: string) => lawContents(key);
-export const getChunkTexts = chunkTexts;
-export const getSitemapLaws = sitemapLaws;
+export const getChunkTexts = (parts: string[] | null, refs: { uuid: string; part: number }[]) =>
+  chunkTexts(parts, refs);
+export const getSitemapLaws = (shard: number, of: number) => sitemapLaws(shard, of);
 /** The stored PDF or HTML a law was built from, signed for 15 minutes (the viewer beside its text). */
 export const getDocSource = (key: string) => docSource(key);
 
@@ -52,10 +54,24 @@ export async function getChunk(chunkId: number) {
   };
 }
 
+/** The chunks whose work is a section's on the public page: the section's head, or for a Constitution Article its
+ *  head in every edition (each law and judgment counted once). */
+const workOf = async (key: string, label: string | null, chunkId: number) =>
+  /^constitution/.test(key) && label ? articleHeads(label) : [chunkId];
+
 /** A section's counts for the public page: how many laws changed it, how many judgments cite it. Numbers only. */
-export async function getSectionCounts(chunkId: number) {
-  const [changed, cited] = await Promise.all([changedBy(chunkId), citedBy(chunkId, 1)]);
+export async function getSectionCounts(key: string, label: string | null, chunkId: number) {
+  const ids = await workOf(key, label, chunkId);
+  const [changed, cited] = await Promise.all([changedBy(ids), citedBy(ids, 1)]);
   return { amended: changed.length, cited: cited.total };
+}
+
+/** The same section's work for a signed-in reader: the laws that changed it (titled, dated) and the judgments that
+ *  cite it (the first 50 and the total). */
+export async function getSectionWork(key: string, label: string | null, chunkId: number) {
+  const ids = await workOf(key, label, chunkId);
+  const [changed, cited] = await Promise.all([changedBy(ids), citedBy(ids, 50)]);
+  return { changed, cited };
 }
 
 /** The judgments that cite a section, newest first: the first `limit` and the total (the panel shows 10, then all). */

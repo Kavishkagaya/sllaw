@@ -30,7 +30,7 @@ export const slugOf = (key: string) =>
  *  public pages: /library/sc-... is a 404). */
 export function keyOf(slug: string): string | null {
   if (slug === "constitution-1978") return "constitution";
-  const m = slug.match(/^(act|law)-(\w+)-(\d{4})$/) ?? slug.match(/^(cap|cap1956|amendment|constitution)-(\w+)$/);
+  const m = slug.match(/^(act|law)-(\w+)-(\d{4})$/) ?? slug.match(/^(cap|cap1956|amendment|constitution)-([\w@]+)$/);
   if (!m) return null;
   return m[3] ? `${m[1]}:${m[2]}/${m[3]}` : `${m[1]}:${m[2]}`;
 }

@@ -252,9 +252,8 @@ export async function shownTitles(keys: string[]) {
 /** The judgments that cite a section, newest first: one row each, with the passage to open (the first passage of
  *  the opinion that cites it; the case details when only the court's listing names the section). Links point at the
  *  section's first chunk, so a "(cont.)" chunk asks for its head's. Small rows; the join stays in the database. */
-export async function citedBy(chunkId: number, limit?: number) {
-  const head = sql`(select h.id from kb.chunks h join kb.chunks c on c.id = ${chunkId} where c.path like '% (cont.)'
-    and h.doc_key = c.doc_key and h.seq < c.seq and h.path = left(c.path, -8) order by h.seq desc limit 1)`;
+export async function citedBy(chunkId: number | number[], limit?: number) {
+  const target = toTarget(chunkId);
   const src = aliasedTable(chunks, "src");
   const rows = await db
     .select({
@@ -266,13 +265,7 @@ export async function citedBy(chunkId: number, limit?: number) {
     .from(links)
     .innerJoin(docs, eq(docs.key, links.srcDoc))
     .innerJoin(src, eq(src.id, links.srcChunk))
-    .where(
-      and(
-        eq(links.kind, "cites"),
-        or(eq(links.dstChunk, chunkId), eq(links.dstChunk, head)),
-        eq(docs.kind, "judgment"),
-      ),
-    )
+    .where(and(eq(links.kind, "cites"), target, eq(docs.kind, "judgment")))
     .groupBy(links.srcDoc, docs.key) // docs.key is the primary key: its other columns may be selected
     .orderBy(sql`${docs.meta}->>'date' desc nulls last`, links.srcDoc)
     .limit(limit ?? 100_000); // the first few for the panel (a Constitution Article is cited by ~1,000); all on Show all
@@ -287,16 +280,39 @@ export async function citedBy(chunkId: number, limit?: number) {
 
 /** Which laws changed a section, and when (one row per amending law, earliest date): the source panel's marks on the
  *  timeline. No texts: the clauses are the history page's (changesInto). */
-export async function changedBy(chunkId: number) {
-  // a "(cont.)" chunk's changes are its section's: its head chunk, found inside the same statement (one round trip)
+export async function changedBy(chunkId: number | number[]) {
+  return db
+    .select({ by: links.srcDoc, title: docs.title, date: sql<string | null>`min(${links.date})` })
+    .from(links)
+    .leftJoin(docs, eq(docs.key, links.srcDoc))
+    .where(and(toTarget(chunkId), inArray(links.kind, CHANGE_KINDS)))
+    .groupBy(links.srcDoc, docs.title)
+    .orderBy(sql`min(${links.date})`);
+}
+
+/** Links that land on a section. One chunk: it, or for a "(cont.)" chunk its head, found inside the same statement
+ *  (one round trip). Several (heads: an Article in every Constitution edition, public-law): any of them. */
+function toTarget(chunkId: number | number[]) {
+  if (Array.isArray(chunkId)) return inArray(links.dstChunk, chunkId.length ? chunkId : [-1]);
   const head = sql`(select h.id from kb.chunks h join kb.chunks c on c.id = ${chunkId} where c.path like '% (cont.)'
     and h.doc_key = c.doc_key and h.seq < c.seq and h.path = left(c.path, -8) order by h.seq desc limit 1)`;
-  return db
-    .select({ by: links.srcDoc, date: sql<string | null>`min(${links.date})` })
-    .from(links)
-    .where(and(or(eq(links.dstChunk, chunkId), eq(links.dstChunk, head)), inArray(links.kind, CHANGE_KINDS)))
-    .groupBy(links.srcDoc)
-    .orderBy(sql`min(${links.date})`);
+  return or(eq(links.dstChunk, chunkId), eq(links.dstChunk, head));
+}
+
+/** A Constitution Article's head chunk in every edition (1978 and each consolidation): links to an Article land on
+ *  whichever edition the citing text was resolved to (41A: on the 20th edition; 126: on the 1978 text). */
+export async function articleHeads(label: string) {
+  const rows = await db
+    .select({ id: chunks.id })
+    .from(chunks)
+    .where(
+      and(
+        like(chunks.docKey, "constitution%"),
+        eq(chunks.label, label),
+        sql`coalesce(${chunks.path}, '') not like '% (cont.)'`,
+      ),
+    );
+  return rows.map((r) => r.id);
 }
 
 /** Where an amending section lands: the first section of another law it changes, with that law's title (one
