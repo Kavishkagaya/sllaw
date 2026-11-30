@@ -15,7 +15,7 @@ import {
 /** The Terms of Service and Privacy Policy in force: their effective date, shown on /terms and /privacy and stored
  *  with each acceptance. Changing either page's text means a new date here (and a new acceptance at next sign-in,
  *  when that is built). */
-export const LEGAL_VERSION = "2026-11-29";
+export const LEGAL_VERSION = "2026-11-30"; // the library added to the no-scraping clause (public-law #99)
 
 /** Clerk's consent tick (ms since epoch, null when the user never ticked it) as our acceptance row fields. */
 export function legalAcceptance(acceptedAtMs: number | null | undefined) {

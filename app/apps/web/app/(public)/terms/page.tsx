@@ -104,8 +104,8 @@ export default function Terms() {
           <li>break the law, or help anyone deceive or mislead a court, tribunal or authority;</li>
           <li>upload anything you have no right to share, or anything unlawful, harmful or malicious;</li>
           <li>
-            copy, scrape or resell Hulft or its answers in bulk, or build a competing service from it with automated
-            means;
+            scrape or copy in bulk Hulft, its library of laws or its answers, resell them, or build a competing service
+            from them with automated means;
           </li>
           <li>get around plan limits, test or attack its security, or overload it;</li>
           <li>share your account or pretend to be someone else.</li>
