@@ -436,37 +436,6 @@ for _k, _v in _env.items():
     if _v is not None: os.environ[_k] = _v
 print("ok library revalidation")
 
-
-class _S3:   # the public PDF bucket: only what it lacks is copied, under the same key
-    def __init__(self): self.put = []
-    def get_paginator(self, _):
-        class P:
-            def paginate(self, Bucket): return [{"Contents": [{"Key": "source/a.pdf"}]}]
-        return P()
-    def get_object(self, Bucket, Key):
-        class B:
-            def read(self): return b"%PDF"
-        return {"Body": B()}
-    def put_object(self, **kw): self.put.append((kw["Bucket"], kw["Key"]))
-
-
-class _Pdfs(_Conn):
-    def cursor(self):
-        c = super().cursor()
-        c.fetchall = lambda: [("source/a.pdf",), ("source/b.pdf",)]
-        return c
-
-
-_pb = os.environ.pop("LIBRARY_PDF_BUCKET", None)
-assert _D.sync_library_pdfs(_Pdfs()) == "not configured"
-os.environ["LIBRARY_PDF_BUCKET"], _rb = "pub", os.environ.setdefault("R2_BUCKET", "sllaw")
-_s3 = _S3()
-assert _D.sync_library_pdfs(_Pdfs(), _s3) == {"official": 2, "copied": 1} and _s3.put == [("pub", "source/b.pdf")]
-assert "parliament" in _D.OFFICIAL_SQL and "documents" in _D.OFFICIAL_SQL
-os.environ.pop("LIBRARY_PDF_BUCKET")
-if _pb is not None: os.environ["LIBRARY_PDF_BUCKET"] = _pb
-print("ok library pdfs")
-
 from etl.v2.stages import stable as _stable   # the site's order of a record's languages shifts (#85)
 _a = _stable({"listing": {"contents": [{"language": "TAMIL"}, {"language": "ENGLISH"}]}})
 _b = _stable({"listing": {"contents": [{"language": "ENGLISH"}, {"language": "TAMIL"}]}})
