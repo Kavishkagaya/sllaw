@@ -206,9 +206,9 @@ def library_keys(state, keys):
 
 def tell_library(state, keys):
     """POST the release's laws to each site's /api/webhooks/library (public-law #99): their pages and the library's
-    lists are rebuilt on their next visit. LIBRARY_REVALIDATE_URLS (comma-separated: hulft.app, staging.hulft.app)
-    and LIBRARY_REVALIDATE_SECRET (LIBRARY_VERCEL_BYPASS for staging); unset, nothing is sent. A failed call is reported, never fatal: every page also
-    expires within a week."""
+    lists are rebuilt on their next visit. LIBRARY_REVALIDATE_URLS (comma-separated; hulft.app only: staging is
+    for testing and refreshes with the weekly expiry, user 2026-11-30) and LIBRARY_REVALIDATE_SECRET; unset,
+    nothing is sent. A failed call is reported, never fatal: every page also expires within a week."""
     urls = [u for u in os.environ.get("LIBRARY_REVALIDATE_URLS", "").split(",") if u.strip()]
     secret = os.environ.get("LIBRARY_REVALIDATE_SECRET", "")
     if not urls or not secret:
@@ -220,12 +220,8 @@ def tell_library(state, keys):
     body = json.dumps({"keys": laws}).encode()
     res = {}
     for u in urls:
-        # staging sits behind Vercel's Deployment Protection: its Protection Bypass for Automation secret
-        # (x-vercel-protection-bypass, vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection)
-        bypass = os.environ.get("LIBRARY_VERCEL_BYPASS")
         req = urllib.request.Request(u.strip(), data=body, method="POST", headers={
-            "authorization": f"Bearer {secret}", "content-type": "application/json",
-            **({"x-vercel-protection-bypass": bypass} if bypass else {})})
+            "authorization": f"Bearer {secret}", "content-type": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 res[u.strip()] = json.loads(r.read()).get("revalidated")
