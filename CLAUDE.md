@@ -126,13 +126,18 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
 - **Public copy speaks to lawyers, never about our machinery** (user, 2026-11-30, after "rebuilt every night" on the
   library page): no pipeline, rebuilds, corpus, chunks or links in words users read; say what they get ("from the
   official texts", "new laws are added as they are published").
+- **A public page links a law's source only on a government site** (user, 2026-11-30): parliament.lk or
+  documents.gov.lk, never lankalaw, commonlii or any other copy, whose address never appears in a page
+  (`officialSource` in `apps/web/lib/public-law.ts`, tested).
 - **Bytes never go through Vercel** (user, 2026-11-29: its bandwidth is billed): PDFs and other files reach the browser
   from R2 directly (a signed URL, or Cloudflare's CDN on a Cloudflare-managed name), never through a Vercel route,
   function or rewrite; Vercel serves only pages and API responses.
 - **YAGNI, simplest version** (user, 2026-11-11, 2026-11-12): scope and build only what the user asked for; no
   undo, history or other "just in case" extras (they come back when a user asks). The smallest change that works:
   one line where one line does it, not a new module, option or abstraction. One path for one kind of thing: a model
-  call is a model call wherever it starts (metered, priced and checked the same way), no per-caller special case.
+  call is a model call wherever it starts (metered, priced and checked the same way), no per-caller special case. When
+  a brief item turns out to need new infrastructure (a DNS move, a Worker, a bucket, secrets), put the simpler way to
+  the user before building it (user, 2026-11-30: a signed-PDF CDN was built, then dropped for a plain link).
 - **Hulft is Free-tier only until it has a user base** (user, 2026-11-29): until then, legal pages, pricing and plan
   questions get a short answer and a default, not a legal analysis or a list of risks; nothing is written for paid
   plans until the user opens one.

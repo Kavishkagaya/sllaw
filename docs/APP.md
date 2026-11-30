@@ -240,10 +240,8 @@ in v1; an entity graph can be built later from the same per-file JSON.
 - **Public library (public-law #99, 2026-11-30):** `/library` pages are ISR (built on first visit, a week's
   expiry, refreshed per law by publish's POST to `/api/webhooks/library` with `LIBRARY_REVALIDATE_SECRET`;
   hulft.app only: staging is for testing and refreshes with the weekly expiry, user 2026-11-30). The library's reads are an
-  api router with no HTTP route; `corpus.doc` is signed-in only. Official PDFs (parliament.lk, documents.gov.lk) come from
-  the private bucket `sllaw` through a Cloudflare Worker on files.hulft.app (`infra/files-worker`), which serves only
-  links the app signed (HMAC, `LIBRARY_FILES_SECRET`) and caches them at the edge; no bucket is public, nothing is
-  copied (user, 2026-11-30: a public bucket was dropped; the in-app source viewer and text reads may move to it later). **Cloudflare (docs read 2026-11-30):**
+  api router with no HTTP route; `corpus.doc` is signed-in only. No PDFs on the public pages (user, 2026-11-30: a CDN host for them was built and dropped as
+  too much for what it adds); the text is read on the server from the private bucket. **Cloudflare (docs read 2026-11-30):**
   a subdomain zone is Enterprise-only and a partial (CNAME) setup Business+ (developers.cloudflare.com/dns/zone-setups/),
   so on Free a Cloudflare-served name under hulft.app needs the whole zone on Cloudflare (user chose to move it); an R2
   custom domain must be a zone in the same account and exposes the whole bucket; r2.dev is for development only;
