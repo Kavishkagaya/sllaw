@@ -29,8 +29,8 @@ export default async function Coverage() {
             The law of Sri Lanka, as it stands today.
           </h1>
           <p className="mt-5 max-w-[560px] text-[17px] leading-relaxed text-[#b8b1a4]">
-            Hulft answers from these, and only these. The corpus is rebuilt every night from the official sources; the
-            counts below are live.
+            Hulft answers from these, and only these, taken from the official texts. New laws are added as they are
+            published.
           </p>
           <CoverageStats counts={counts} className="mt-10 max-w-[640px]" />
         </div>

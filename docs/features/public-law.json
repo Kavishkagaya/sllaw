@@ -1,0 +1,50 @@
+{
+  "title": "Public law pages",
+  "slug": "public-law",
+  "status": "agreed",
+  "branch": "app/public-law",
+  "issue": 99,
+  "neon_branch": {"name": "agent/public-law", "id": "br-rapid-silence-b7psih6h"},
+  "preview": true,
+  "goal": "Every law we hold is readable on hulft.app without signing in, one page per section, so a junior who googles a section lands on Hulft and signs up. The text and the source PDF are public; the work on top (amendment timeline, judgments citing the section) is shown only as real counts over a blurred placeholder until they sign in. Growth channel with no public posts by the user (user, 2026-11-29).",
+  "for_whom": "A practising Sri Lankan lawyer, usually a junior, who searches Google for a section of a law (\"section 46 Civil Procedure Code\") while working on a matter.",
+  "done_check": [
+    {"id": "d1", "check": "Signed out, hulft.app/library/<law>/<section> shows that section's text with a title like \"Section 46, Civil Procedure Code\" (an Article for the Constitution), and the law's page lists its sections, each linking to its page. Every law in kb except judgments has these pages."},
+    {"id": "d2", "check": "The source PDF shows beside the text only when it is an official scan (Government Printer or parliament.lk); a law built from lankalaw HTML and a 1980 Revised Edition chapter show text only. No source URL is shown anywhere."},
+    {"id": "d3", "check": "Signed out, the page shows the real counts (e.g. \"Amended by 2 laws · Cited in 14 judgments\") over a blurred placeholder timeline and a sign-up button; the page's HTML (curl) holds no amending law's title or date and no judgment's name."},
+    {"id": "d4", "check": "Sign-up from that button returns to the same page; signed in, the same URL shows the real timeline and the citing judgments, each opening in the app."},
+    {"id": "d5", "check": "The sitemap lists every law and section page and robots.txt allows /library; each page has its own title and description for search results."},
+    {"id": "d6", "check": "A page is served from the CDN: listing pages are built at deploy, a section page on its first visit, and a repeat visit reads neither Neon nor R2. After the nightly publish, its last step tells hulft.app and staging.hulft.app which laws it replaced (one call with a secret); only those laws' pages, their year list, the counts and the sitemap are rebuilt, on their next visit; every other page stays as it was, and every page also expires after about a week in case a call fails. A PDF is served by Cloudflare straight from R2, never through Vercel, and nothing else in the R2 bucket (extractions, tree/) is reachable from outside."},
+    {"id": "d7", "check": "There is no bulk path: no public API or download-all; a firewall rule lets verified search bots through and challenges or limits other clients that fetch many /library pages a minute (what the Vercel plan allows is checked in Vercel's docs). The terms of use forbid scraping and bulk copying in one short clause."},
+    {"id": "d8", "check": "A reader can move around without the app. /library is the front page: one link per kind (Constitution, Acts, Laws 1972-78, Ordinances, Revised Edition 1980, Legislative Enactments 1956), each with its count. Acts, Laws and Ordinances open a year map (each year with its count), a year opens that year's list, a law opens its contents (Parts and sections); the Constitution opens its Chapters and Articles and its Amendments; the two Revised Editions open an A-Z list by title with the chapter number beside each. Every section page has a breadcrumb (Library / Acts / 1995 / Arbitration Act / Part VII) and previous/next to the sections either side."},
+    {"id": "d9", "check": "A title search box at the top of /library finds any law by title (\"arbitration\" gives the 1995 Act and both Revised Edition chapters), and each listing page filters its own list as the reader types; both run in the browser on the list that came with the cached page, with no request to the server or Neon."}  ],
+  "scenarios": [
+    {"id": "s1", "steps": "Signed out, google-style entry: open the page for section 32 of the Arbitration Act (No. 11 of 1995).", "expect": "The section text as enacted (said on the page), the official PDF beside it, a breadcrumb and previous/next to s. 31 and s. 33, \"Amended by N · Cited in M judgments\" with a blurred timeline, and a sign-up button. View source shows no judgment names."},
+    {"id": "s2", "steps": "Signed out, open Article 126 of the Constitution, then a never-amended section of a recent Act, then a 1980 Revised Edition chapter's section.", "expect": "Article 126 titled as an Article with large counts; the never-amended section says it has no amendments (no blur needed for nothing); the 1980 chapter shows text only, no PDF."},
+    {"id": "s3", "steps": "From s1, press sign up and finish sign-up with a new account.", "expect": "Back on the same section page, the blur gone: the real amending laws with dates and the judgments citing it, each opening in the app."},
+    {"id": "s4", "steps": "curl the same section page 30 times quickly without a browser, and request a raw extraction path from the PDF host.", "expect": "Cached responses (no Neon/R2 read per request), then a challenge or limit; the extraction path is not reachable."}
+  ],
+  "out_of_scope": [
+    "Judgments as public pages (a second step once Search Console shows traffic).",
+    "Gazettes as public pages (user, 2026-11-30).",
+    "An ask box on the public page: a sign-up button only (user, 2026-11-29).",
+    "Links inside a section's text, same-law or cross-law: plain text only; cross-law links would show the link graph and same-law ones alone aren't worth it (user, 2026-11-29).",
+    "Sinhala and Tamil pages.",
+    "Open Graph images, structured data, and SEO beyond a title and description per page."
+  ],
+  "decisions": [
+    {"date": "2026-11-29", "note": "Public: section text + the source PDF where one exists; no source URLs; no PDF -> text only (user)."},
+    {"date": "2026-11-29", "note": "Hidden work shown as real counts over a blurred placeholder; the server never sends the real timeline or judgment list to a signed-out visitor, since a CSS blur over real data is scrapable (user, agent)."},
+    {"date": "2026-11-29", "note": "Acts first, judgments later; all laws we hold; one page per section; signed-in users get the same URL with the blur lifted; sign-up button, no ask box (user)."},
+    {"date": "2026-11-29", "note": "Lankalaw's own files (HTML Acts, the 1980 Revised Edition PDFs, which are their re-typeset copies) are never shown; their laws show our extracted text only."},
+    {"date": "2026-11-29", "note": "CDN for pages and PDFs (user). PDFs never go through Vercel (its bandwidth is billed, user 2026-11-29): they are served from R2 by Cloudflare's CDN on a Cloudflare-managed name (hulft.app's DNS is on Vercel, ns1/ns2.vercel-dns.com, so a subdomain is delegated to Cloudflare or the DNS moves; /build picks, checked against Cloudflare's docs). Only the HTML pages are Vercel's, cached."},
+    {"date": "2026-11-29", "note": "Link placement measured (docs/LINKS.md): context found once in its text 140/140, the mention itself placed exactly by a simple rule in 109/140; the rest are ranges, lists and laws named in words. Then decided: no links in the text at all (user)."},
+    {"date": "2026-11-30", "note": "One page per section kept: lawyers search at section level and a page titled for that section ranks; very short sections may be crawled and not indexed, which costs nothing. Front page by kind, year maps for Acts/Laws/Ordinances, A-Z for the Revised Editions, one title search on /library across everything, no gazettes (user)."},
+    {"date": "2026-11-30", "note": "Measured in kb (aggregates only): 4,231 laws, 87,094 head chunks (not '(cont.)'). Section labels are unique within a law except 29 labels in 23 laws, nearly all repeated 'Schedule's: URLs use the label and a repeat gets -2, -3. 5,801 heads have no label: 5,644 have no path at all (seq 0, the law's preamble or long title: shown on the law's contents page, not a section page) and the rest are pieces of a section stored without '(cont.)' (act:11/1995 seq 8 sits under 'section 7'): a section page joins every chunk whose path names that section, not only '(cont.)' ones. So the section pages are about 81,000 URLs: the sitemap is an index of files of at most 50,000."},
+    {"date": "2026-11-30", "note": "No full static build: pages are built on first visit and cached (ISR), refreshed per law by the publish step's call (etl/v2/downstream.py, so the brief touches the pipeline too; it lives on the app branch and is copied to ampere at merge). What Vercel bills for ISR reads and writes is checked in Vercel's docs in /build."},
+    {"date": "2026-11-29", "note": "(Superseded 2026-11-30: the guard requires a brief's own branch to run the preview, so agent/public-law was made.) No Neon branch: the pages read only the shared read-only corpus (kb), no app database writes or migrations."}
+  ],
+  "progress": [
+    {"date": "2026-11-30", "note": "Scoped with the user after the preview; agreed; issue #99. Preview code (library route, lib/public-law.ts, corpus queries) is uncommitted on the branch: /build starts from it."}
+  ]
+}
