@@ -75,7 +75,7 @@ export default async function SectionPage(p: Params) {
             {head.label}
           </p>
           {note && <p className="mt-3 font-law text-[15px] leading-snug text-muted-foreground italic">{note}</p>}
-          <SectionWork chunkId={head.id} counts={s.counts} here={`${law}/${encodeURIComponent(head.slug)}`} />
+          <SectionWork chunkId={s.workId} counts={s.counts} here={`${law}/${encodeURIComponent(head.slug)}`} />
         </aside>
 
         <article className="max-w-[66ch] font-law text-[18px] leading-[1.7] whitespace-pre-wrap">{s.text}</article>
