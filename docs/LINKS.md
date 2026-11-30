@@ -229,6 +229,16 @@ Order/Regulations/Rules/Notification" leaves 1, the same pattern with OCR "Sched
 to a law is made_under or cites, never a change link. Not checked: gazette text with no link (contexts exist only
 around a mention).
 
+**Can a link be placed in its section's text? (2026-11-29, public-law scoping; 140 random `cites` links from Acts,
+Laws, chapters and the Constitution in kb, text from R2, a throwaway script, no writes.)** kb.links has no character
+offset, only the ~300-char `context`. The context is found exactly once in its source chunk's text: **140/140**
+(whitespace-normalised). Inside it, one plain rule (a "section/article/paragraph/regulation" word within 40 chars
+before the label's number; for a whole-law link, "No. N of YYYY") finds the mention **exactly once in 109/140 (78%)**,
+**2+ candidates in 11** (lists such as "sections 46 to 51 ... and of sections 54, 57"), **none in 20**: whole-law links
+named in words ("the principal Act", "the Constitution", a title in capitals) and labels inside a range ("sections 226
+to 297" for s.229). Not measured: how far range and name rules would lift the 78%; whether the mention sits at the
+context's middle. A careless pattern (nested quantifiers) hung for minutes: keep it bounded (`[^.;]{0,40}?`).
+
 ## Measuring it next
 
 - About 100 new gold links for the new forms (anaphora, same-law, in-quote, defined names, Constitution

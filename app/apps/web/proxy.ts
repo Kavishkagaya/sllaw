@@ -10,6 +10,7 @@ const isPublic = createRouteMatcher([
   "/coverage",
   "/privacy",
   "/terms",
+  "/library(.*)",
   "/sitemap.xml",
   "/robots.txt",
   "/sign-in(.*)",

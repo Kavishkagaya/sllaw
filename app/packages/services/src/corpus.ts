@@ -9,10 +9,15 @@ import {
   docWithChunks,
   isJudgment,
   lawChanges,
+  lawContents,
+  lawList,
 } from "@sllaw/etl_db";
 import { asChunk, asOf } from "./agent";
 
 export const getDoc = (key: string) => docWithChunks(key);
+/** The public library's list of laws and one law's contents (no text). */
+export const getLawList = () => lawList();
+export const getLawContents = (key: string) => lawContents(key);
 /** The stored PDF or HTML a law was built from, signed for 15 minutes (the viewer beside its text). */
 export const getDocSource = (key: string) => docSource(key);
 
@@ -40,6 +45,12 @@ export async function getChunk(chunkId: number) {
     timeline: amends ? await lawChanges(amends.docKey) : own,
     judgment: false,
   };
+}
+
+/** A section's counts for the public page: how many laws changed it, how many judgments cite it. Numbers only. */
+export async function getSectionCounts(chunkId: number) {
+  const [changed, cited] = await Promise.all([changedBy(chunkId), citedBy(chunkId, 1)]);
+  return { amended: changed.length, cited: cited.total };
 }
 
 /** The judgments that cite a section, newest first: the first `limit` and the total (the panel shows 10, then all). */

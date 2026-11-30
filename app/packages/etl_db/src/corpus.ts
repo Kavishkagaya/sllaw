@@ -410,3 +410,34 @@ export async function coverageCounts() {
       (select max(${docs.publishedAt})::text from ${docs}) as updated`);
   return rows[0]!;
 }
+
+/** Every law for the public library (no judgments, no gazettes): key, title, year. Small rows, read once per rebuild. */
+export async function lawList() {
+  return db
+    .select({ key: docs.key, title: docs.title, year: docs.year })
+    .from(docs)
+    .where(
+      or(
+        like(docs.key, "act:%"),
+        like(docs.key, "law:%"),
+        like(docs.key, "ord:%"),
+        like(docs.key, "cap:%"),
+        like(docs.key, "cap1956:%"),
+        like(docs.key, "constitution%"),
+        like(docs.key, "amendment:%"),
+      ),
+    )
+    .orderBy(desc(docs.year), docs.key);
+}
+
+/** A law's contents for the public pages: its chunks' ids, labels and paths in order, no text. */
+export async function lawContents(key: string) {
+  const [doc] = await db.select(docCols).from(docs).where(eq(docs.key, key));
+  if (!doc) return null;
+  const rows = await db
+    .select({ id: chunks.id, label: chunks.label, path: chunks.path })
+    .from(chunks)
+    .where(eq(chunks.docKey, key))
+    .orderBy(asc(chunks.seq));
+  return { ...named(doc), chunks: rows };
+}

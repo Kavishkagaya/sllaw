@@ -34,6 +34,9 @@ import {
   getDoc,
   getDocSource,
   getHistory,
+  getLawContents,
+  getLawList,
+  getSectionCounts,
   listCaseFiles,
   listCases,
   listChats,
@@ -275,6 +278,13 @@ export const appRouter = router({
     chunk: signedUser
       .input(z.object({ chunkId: z.number().int().positive() }))
       .query(({ input }) => getChunk(input.chunkId)),
+    // the public library: every law's key, title, year; one law's contents (labels and paths, no text)
+    laws: publicProcedure.query(() => getLawList()),
+    contents: publicProcedure.input(z.object({ key: z.string() })).query(({ input }) => getLawContents(input.key)),
+    // a section's public counts (the public law page): numbers only, never the laws or judgments themselves
+    counts: publicProcedure
+      .input(z.object({ chunkId: z.number().int().positive() }))
+      .query(({ input }) => getSectionCounts(input.chunkId)),
     // the judgments citing a section (the source panel): the first `limit` and the total; all when left out
     citedBy: signedUser
       .input(z.object({ chunkId: z.number().int().positive(), limit: z.number().int().min(1).max(50).optional() }))
