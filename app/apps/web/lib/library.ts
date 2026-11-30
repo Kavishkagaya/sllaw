@@ -6,9 +6,12 @@ import { library } from "@sllaw/api";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { lawName, titleCase } from "@/lib/law";
-import { joinPieces, kindOf, type Row, sectionOf, slugOf } from "@/lib/public-law";
+import { joinPieces, kindOf, officialSource, type Row, sectionOf, slugOf } from "@/lib/public-law";
 
 export const WEEK = 604_800;
+/** Part of every cache key: bump it when a cached value changes shape, so no deploy reads an older entry (Vercel's
+ *  data cache outlives deploys). */
+const V = "2";
 export const LIBRARY = "library";
 export const lawTag = (key: string) => `law:${key}`;
 
@@ -22,13 +25,20 @@ export const libraryRows = unstable_cache(
       year: l.year,
       kind: kindOf(l.key).slug,
     })),
-  ["library-rows"],
+  ["library-rows", V],
   { tags: [LIBRARY], revalidate: WEEK },
 );
 
-/** A law's contents: its chunks' labels and paths (no text) and its official PDF, if any. */
-export const lawContents = (key: string) =>
-  unstable_cache(() => library.contents({ key }), ["law-contents", key], { tags: [lawTag(key)], revalidate: WEEK })();
+/** A law's contents: its chunks' labels and paths (no text). A key not in the listing is refused before any query or
+ *  cache write, so made-up addresses cost nothing (security M1). */
+export const lawContents = async (key: string) => {
+  const slug = slugOf(key);
+  if (!(await libraryRows()).some((r) => r.slug === slug)) return null;
+  return unstable_cache(() => library.contents({ key }), ["law-contents", V, key], {
+    tags: [lawTag(key)],
+    revalidate: WEEK,
+  })();
+};
 
 /** One section's page data: its text (from R2), its neighbours, and its counts (numbers only: which laws amend it
  *  and which judgments cite it are never read here, so a signed-out page cannot carry them). Not a cache entry of its
@@ -51,7 +61,7 @@ export const lawSection = cache(async (key: string, slug: string) => {
     key,
     title: doc.title,
     year: doc.year,
-    pdf: doc.pdf,
+    source: officialSource(doc.sourceUrl),
     head: { ...strip(s.head), slug: s.head.slug },
     prev: s.prev && { ...strip(s.prev), slug: s.prev.slug },
     next: s.next && { ...strip(s.next), slug: s.next.slug },
@@ -64,7 +74,7 @@ export const lawSection = cache(async (key: string, slug: string) => {
  *  Google's 50,000 a file). */
 export const SITEMAPS = 4;
 export const sitemapLaws = (shard: number) =>
-  unstable_cache(() => library.sitemap({ shard, of: SITEMAPS }), ["library-sitemap", String(shard)], {
+  unstable_cache(() => library.sitemap({ shard, of: SITEMAPS }), ["library-sitemap", V, String(shard)], {
     tags: [LIBRARY],
     revalidate: WEEK,
   })();
