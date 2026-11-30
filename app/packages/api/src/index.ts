@@ -30,6 +30,7 @@ import {
   editCaseFile,
   finishUpload,
   getChunk,
+  getChunkTexts,
   getCitedBy,
   getDoc,
   getDocSource,
@@ -37,6 +38,7 @@ import {
   getLawContents,
   getLawList,
   getSectionCounts,
+  getSitemapLaws,
   listCaseFiles,
   listCases,
   listChats,
@@ -269,7 +271,8 @@ export const appRouter = router({
       .query(async ({ input }) => found(await adminUserUsage(input.id, input.period))),
   }),
   corpus: router({
-    doc: publicProcedure.input(z.object({ key: z.string() })).query(({ input }) => getDoc(input.key)),
+    // a whole law's text (the viewer): signed in only, so the API is no bulk path to the corpus (public-law d7)
+    doc: signedUser.input(z.object({ key: z.string() })).query(({ input }) => getDoc(input.key)),
     // the stored PDF or HTML beside the law's text (/doc): a signed R2 link, for signed-in users only
     source: signedUser.input(z.object({ key: z.string() })).query(({ input }) => getDocSource(input.key)),
     // the public Coverage page: a few counts, cached an hour
@@ -278,13 +281,6 @@ export const appRouter = router({
     chunk: signedUser
       .input(z.object({ chunkId: z.number().int().positive() }))
       .query(({ input }) => getChunk(input.chunkId)),
-    // the public library: every law's key, title, year; one law's contents (labels and paths, no text)
-    laws: publicProcedure.query(() => getLawList()),
-    contents: publicProcedure.input(z.object({ key: z.string() })).query(({ input }) => getLawContents(input.key)),
-    // a section's public counts (the public law page): numbers only, never the laws or judgments themselves
-    counts: publicProcedure
-      .input(z.object({ chunkId: z.number().int().positive() }))
-      .query(({ input }) => getSectionCounts(input.chunkId)),
     // the judgments citing a section (the source panel): the first `limit` and the total; all when left out
     citedBy: signedUser
       .input(z.object({ chunkId: z.number().int().positive(), limit: z.number().int().min(1).max(50).optional() }))
@@ -314,6 +310,32 @@ function removed(r: "removed" | "busy" | null, busy = FILE_BUSY) {
 
 export type AppRouter = typeof appRouter;
 export const createCaller = createCallerFactory(appRouter);
+
+/** The public library (public-law #99): read by apps/web's cached /library pages on the server only. Not part of
+ *  appRouter, so it has no HTTP route: no API returns the corpus to a signed-out client (no bulk path, d7). */
+const libraryRouter = router({
+  laws: publicProcedure.query(() => getLawList()),
+  contents: publicProcedure.input(z.object({ key: z.string() })).query(({ input }) => getLawContents(input.key)),
+  texts: publicProcedure
+    .input(
+      z.object({
+        parts: z.array(z.string()).nullable(),
+        refs: z.array(z.object({ uuid: z.string(), part: z.number().int() })),
+      }),
+    )
+    .query(({ input }) => getChunkTexts(input.parts, input.refs)),
+  // numbers only, never the amending laws or the judgments
+  counts: publicProcedure
+    .input(z.object({ chunkId: z.number().int().positive() }))
+    .query(({ input }) => getSectionCounts(input.chunkId)),
+  sitemap: publicProcedure
+    .input(z.object({ shard: z.number().int().min(0), of: z.number().int().positive() }))
+    .query(({ input }) => getSitemapLaws(input.shard, input.of)),
+});
+export const library = createCallerFactory(libraryRouter)({
+  headers: new Headers(),
+  clerk: { userId: null, orgId: null },
+});
 export type { ChatMessage, FileEvent, FileStatus, FileStreamEvent, StepStatus } from "@sllaw/services";
 export { LEGAL_VERSION } from "@sllaw/services";
 export { chatRoute } from "./chat";

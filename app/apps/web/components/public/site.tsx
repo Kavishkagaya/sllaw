@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { HeaderAuth } from "@/components/public/header-auth";
 import { SiteMenu } from "@/components/public/site-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -18,7 +19,8 @@ export const btn =
 export const cta = `${btn} bg-primary text-primary-foreground hover:bg-primary/90`;
 export const ctaQuiet = `${btn} border border-input bg-card text-foreground hover:bg-accent`;
 
-export function SiteHeader({ signedIn }: { signedIn: boolean }) {
+// Who is signed in is read in the browser (HeaderAuth, SiteMenu), so the public pages stay cacheable (public-law).
+export function SiteHeader() {
   return (
     <header className="relative border-b bg-background">
       <div className="mx-auto flex max-w-[1200px] items-center gap-x-7 px-4 py-2 sm:px-6 sm:py-3">
@@ -40,24 +42,8 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
           <span className="max-sm:hidden">
             <ThemeToggle />
           </span>
-          {signedIn ? (
-            <Link href="/dashboard" className={cta}>
-              Open Hulft
-            </Link>
-          ) : (
-            <>
-              <Link
-                href="/sign-in"
-                className="flex min-h-11 items-center px-3 text-[14.5px] hover:text-primary max-sm:hidden"
-              >
-                Sign in
-              </Link>
-              <Link href="/sign-up" className={cta}>
-                Start free
-              </Link>
-            </>
-          )}
-          <SiteMenu nav={NAV} signedIn={signedIn} />
+          <HeaderAuth />
+          <SiteMenu nav={NAV} />
         </div>
       </div>
     </header>

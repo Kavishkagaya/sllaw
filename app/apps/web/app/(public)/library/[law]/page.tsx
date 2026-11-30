@@ -1,15 +1,36 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { lawName, textAs, titleCase } from "@/lib/law";
+import { lawContents } from "@/lib/library";
 import { contentsOf, keyOf, partName, sectionName, slugOf, splitPath } from "@/lib/public-law";
-import { serverApi } from "@/trpc/server";
 import { Head, lawCrumbs, shell } from "../parts";
 
-// PREVIEW (public-law): a law's contents, Part by Part, each section a link to its page. No text is read here.
-export default async function LawPage({ params }: { params: Promise<{ law: string }> }) {
+// A law's contents (public-law #99), Part by Part, each section a link to its page. No text is read here. Built on
+// its first visit and cached (lib/library.ts).
+export const revalidate = 604800;
+export const generateStaticParams = async () => [];
+
+type Params = { params: Promise<{ law: string }> };
+const load = async ({ params }: Params) => {
   const key = keyOf(decodeURIComponent((await params).law));
-  const doc = await (await serverApi()).corpus.contents({ key });
+  return key ? lawContents(key) : null;
+};
+
+export async function generateMetadata(p: Params): Promise<Metadata> {
+  const doc = await load(p);
+  if (!doc) return {};
+  const title = titleCase((doc.title ?? lawName(doc.key)).trim());
+  return {
+    title: `${title} (${lawName(doc.key)})`,
+    description: `The ${title}, ${lawName(doc.key)}: its Parts and sections, each with its text.`,
+  };
+}
+
+export default async function LawPage(p: Params) {
+  const doc = await load(p);
   if (!doc) notFound();
+  const key = doc.key;
   const title = titleCase((doc.title ?? lawName(key)).trim());
   const groups = contentsOf(doc.chunks);
   return (
@@ -26,7 +47,7 @@ export default async function LawPage({ params }: { params: Promise<{ law: strin
               {g.secs.map((s) => (
                 <li key={s.id}>
                   <Link
-                    href={`/library/${slugOf(key)}/${encodeURIComponent(s.label ?? "")}`}
+                    href={`/library/${slugOf(key)}/${encodeURIComponent(s.slug)}`}
                     className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 px-1 py-2.5 hover:bg-accent"
                   >
                     <span className="font-law font-semibold text-[#7d1d2c] tabular-nums dark:text-[#e6a9b3]">

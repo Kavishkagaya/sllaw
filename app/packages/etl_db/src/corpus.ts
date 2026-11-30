@@ -430,14 +430,43 @@ export async function lawList() {
     .orderBy(desc(docs.year), docs.key);
 }
 
-/** A law's contents for the public pages: its chunks' ids, labels and paths in order, no text. */
+/** Sites whose PDFs are the official print (Government Printer, Parliament): only these are shown beside the text. */
+const OFFICIAL = /^https?:\/\/(www\.)?(parliament\.lk|documents\.gov\.lk)\//;
+
+/** A law's contents for the public pages: its chunks in order (ids, labels, paths, where their text is; no text),
+ *  and `pdf`, its stored source file when that is an official PDF (else null; never the source's address). */
 export async function lawContents(key: string) {
-  const [doc] = await db.select(docCols).from(docs).where(eq(docs.key, key));
+  const [doc] = await db
+    .select({ ...docCols, sourceUrl: docs.sourceUrl, sourceKey: docs.sourceKey, parts: docs.parts })
+    .from(docs)
+    .where(eq(docs.key, key));
   if (!doc) return null;
+  const { sourceUrl, sourceKey, ...d } = doc;
   const rows = await db
-    .select({ id: chunks.id, label: chunks.label, path: chunks.path })
+    .select({ id: chunks.id, label: chunks.label, path: chunks.path, uuid: chunks.uuid, part: chunks.part })
     .from(chunks)
     .where(eq(chunks.docKey, key))
     .orderBy(asc(chunks.seq));
-  return { ...named(doc), chunks: rows };
+  const pdf = sourceKey?.endsWith(".pdf") && OFFICIAL.test(sourceUrl ?? "") ? sourceKey : null;
+  return { ...named(d), pdf, chunks: rows };
+}
+
+/** The text of some chunks of one law (a section's pieces), in the order given, from the law's text parts in R2
+ *  (`parts` from lawContents): no Neon read. */
+export async function chunkTexts(parts: string[] | null, refs: { uuid: string; part: number }[]) {
+  const keys = [...new Set(refs.map((r) => parts?.[r.part]).filter((k): k is string => !!k))];
+  const texts = await Promise.all(keys.map((k) => partTexts(k)));
+  return refs.map((r) => texts[keys.indexOf(parts?.[r.part] ?? "")]?.get(r.uuid) ?? "");
+}
+
+/** The library sitemap's share `shard` of `of`: every law in it (by a hash of its key) with its sections' labels in
+ *  order, heads only (no "(cont.)"), no text. Small rows: a key and a label each. */
+export async function sitemapLaws(shard: number, of: number) {
+  const rows = await db.execute<{ key: string; labels: (string | null)[] }>(sql`
+    select d.key, array_agg(c.label order by c.seq) filter (where c.label is not null) as labels
+    from kb.docs d left join kb.chunks c on c.doc_key = d.key and coalesce(c.path, '') not like '% (cont.)'
+    where (d.key ~ '^(act|law|cap|cap1956|amendment):' or d.key ~ '^constitution')
+      and mod(abs(hashtext(d.key)), ${of}) = ${shard}
+    group by d.key order by d.key`);
+  return rows.rows.map((r) => ({ key: r.key, labels: (r.labels ?? []).filter((l): l is string => !!l) }));
 }
