@@ -23,7 +23,8 @@ Every piece of work runs one loop. The user is in the first step; the rest runs 
 3. **`/validate` — two fresh agents** on the head commit, because code tests prove the code runs, not that the
    feature is right: `semantic-validator` (the brief's done-checks and scenarios, used as a lawyer would, citations
    read for substance) and `security-validator` (access, secrets, prompt injection, cost). Both must PASS; the
-   builder never writes their reports. At most 3 rounds, then stop and report.
+   builder never writes their reports. The user may let a brief go out on security alone (`"semantic": false`,
+   set on a permission prompt, user 2026-11-30: the builder's recorded walks already covered it). *Guarded.* At most 3 rounds, then stop and report.
 4. **Ship.** PR (brief, verdicts, "Closes #N"), then rebase-merge: the user allows merging validated work
    (2026-11-10). Brief to `merged`, a few lines to the user: what shipped, the link, what was flagged.
 
@@ -204,7 +205,7 @@ copy matches the base commit), then `bash etl/v2/dagster.sh` with no run active.
 ```bash
 cd app && pnpm check && pnpm typecheck && pnpm test           # app: biome, tsc, vitest (in memory, ~15 s)
 .venv/bin/python3 -m etl.test_structure                       # also etl.test_refs, etl.test_mentions, etl.v2.test_v2
-python3 .claude/hooks/test_guard.py                           # the guards (154 cases)
+python3 .claude/hooks/test_guard.py                           # the guards (158 cases)
 ```
 
 GitHub Actions (`.github/workflows`, 2026-11-29): `checks` runs the app checks on every PR; `staging` migrates
