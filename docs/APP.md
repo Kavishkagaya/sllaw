@@ -238,8 +238,8 @@ in v1; an entity graph can be built later from the same per-file JSON.
   (`API_KEY_SERVICE_BLOCKED`) until Cloud Vision is added to the key's API restrictions. Script: session scratchpad
   (`ocr/vision_test.py`), not kept. **Decided (user, 2026-11-17): keep Gemini 3 Flash; Vision not wired.**
 - **Public library (public-law #99, 2026-11-30):** `/library` pages are ISR (built on first visit, a week's
-  expiry, refreshed per law by publish's POST to `/api/webhooks/library` with `LIBRARY_REVALIDATE_SECRET`; staging
-  needs Vercel's Protection Bypass for Automation, header `x-vercel-protection-bypass`). The library's reads are an
+  expiry, refreshed per law by publish's POST to `/api/webhooks/library` with `LIBRARY_REVALIDATE_SECRET`;
+  hulft.app only: staging is for testing and refreshes with the weekly expiry, user 2026-11-30). The library's reads are an
   api router with no HTTP route; `corpus.doc` is signed-in only. Official PDFs (parliament.lk, documents.gov.lk) come from
   the private bucket `sllaw` through a Cloudflare Worker on files.hulft.app (`infra/files-worker`), which serves only
   links the app signed (HMAC, `LIBRARY_FILES_SECRET`) and caches them at the edge; no bucket is public, nothing is
