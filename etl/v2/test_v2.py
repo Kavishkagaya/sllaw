@@ -416,6 +416,26 @@ _src = _inspect.getsource(_D.doc_state)   # checked on a Neon branch: see docs/f
 assert "d.fingerprint" not in _src and "text_hash" in _src and "context" in _src and "same_as" in _src
 print("ok publish by output")
 
+# public-law #99: publish tells the sites which laws' pages changed: laws only, with the laws the release cites
+class _Links(_Conn):
+    def cursor(self):
+        c = super().cursor()
+        c.fetchall = lambda: [("act:11/1995",), ("gazette:1/01",), ("constitution",)]
+        return c
+
+
+assert _D.library_keys(_Links(), ["sc:x", "cap:101"]) == ["act:11/1995", "cap:101", "constitution"]
+import os
+_env = {k: os.environ.pop(k, None) for k in ("LIBRARY_REVALIDATE_URLS", "LIBRARY_REVALIDATE_SECRET")}
+assert _D.tell_library(_Links(), ["cap:101"]) == "not configured"   # unset: nothing is sent
+os.environ.update(LIBRARY_REVALIDATE_URLS="http://127.0.0.1:9/x", LIBRARY_REVALIDATE_SECRET="s")
+_r = _D.tell_library(_Links(), ["cap:101"])                          # a failed call is reported, never raised
+assert _r["laws"] == 3 and str(_r["sites"]["http://127.0.0.1:9/x"]).startswith("failed"), _r
+for _k, _v in _env.items():
+    os.environ.pop(_k, None)
+    if _v is not None: os.environ[_k] = _v
+print("ok library revalidation")
+
 from etl.v2.stages import stable as _stable   # the site's order of a record's languages shifts (#85)
 _a = _stable({"listing": {"contents": [{"language": "TAMIL"}, {"language": "ENGLISH"}]}})
 _b = _stable({"listing": {"contents": [{"language": "ENGLISH"}, {"language": "TAMIL"}]}})

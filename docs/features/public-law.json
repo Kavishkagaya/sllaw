@@ -48,6 +48,7 @@
     {"date": "2026-11-30", "note": "Official PDF = source host parliament.lk or documents.gov.lk and a .pdf source (kb: 2,775 Acts, 15 Laws, 6 Constitutions, 6 Amendments). Text only: lankalaw (HTML Acts and Laws, 1980 and 1956 editions), commonlii, and 4 PDFs from other sites (citizenslanka, agrimin, stepbysteptrade)."}
   ],
   "progress": [
-    {"date": "2026-11-30", "note": "Scoped with the user after the preview; agreed; issue #99. Preview code (library route, lib/public-law.ts, corpus queries) is uncommitted on the branch: /build starts from it."}
+    {"date": "2026-11-30", "note": "Scoped with the user after the preview; agreed; issue #99. Preview code (library route, lib/public-law.ts, corpus queries) is uncommitted on the branch: /build starts from it."},
+    {"date": "2026-11-30", "note": "78cf68a: caching (d6 app side), d1/d5/d8 base. NODE_ENV=production next build: /library, kinds, years (77), sitemaps static/ISR 1w; [law] and [section] ISR on first visit. next start: /library/act-11-1995/32 MISS then HIT, title 'Section 32, Arbitration Act, No. 11 of 1995 · Hulft', HTML holds 'Cited in 6 judgments', 'Never amended' and the placeholder only. Sitemaps 0-3: 20,272 / 22,933 / 18,307 / 24,239 URLs. Webhook: bad secret 401; {act:11/1995, sc:x} -> revalidated 1; then STALE, HIT. /library/sc-anything/1 404. Next: downstream.py call, terms clause, firewall, PDF bucket (waits on the DNS move), headed walks."}
   ]
 }
