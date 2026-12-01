@@ -215,7 +215,7 @@ export function legislationLd(
 /** A JSON-LD script's text: `<` escaped so a title can never close the script tag. */
 export const ldJson = (x: object) => JSON.stringify(x).replace(/</g, "\\u003c");
 
-/** The site's own pages (sign-in and sign-up too) and the library's lists: its front page, each kind, each year a
+/** The site's own public pages (not sign-in or sign-up: they are noindex, site-name #104) and the library's lists: its front page, each kind, each year a
  *  kind listed by year has a law in. What /sitemap.xml lists; the laws and sections are in /library/sitemap/N.xml. */
 export function sitePaths(rows: { kind: string; year: number | null }[]) {
   const years = KINDS.filter((k) => k.list === "years").flatMap((k) =>
@@ -225,6 +225,16 @@ export function sitePaths(rows: { kind: string; year: number | null }[]) {
       ),
     ].map((y) => `/library/${k.slug}/${y}`),
   );
-  const pages = ["/", "/coverage", "/pricing", "/privacy", "/terms", "/sign-in", "/sign-up"];
+  const pages = ["/", "/coverage", "/pricing", "/privacy", "/terms"];
   return [...pages, "/library", ...KINDS.map((k) => `/library/${k.slug}`), ...years];
 }
+
+/** schema.org WebSite for the home page: the name Google shows for the site (site-name #104). The Japanese HULFT
+ *  already uses "Hulft", and Google won't give two sites one name, so "Hulft Law" is the fallback (user). */
+export const websiteLd = () => ({
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Hulft",
+  alternateName: "Hulft Law",
+  url: `${SITE}/`,
+});

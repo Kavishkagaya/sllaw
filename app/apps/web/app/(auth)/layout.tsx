@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Brand, MarkParts } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -7,6 +8,9 @@ const points = [
   "The law as it stands today, with the amendments that changed it.",
   "A workspace for each case: its papers, its dates, its chats.",
 ];
+
+// Sign-in and sign-up are kept out of search results (site-name #104): noindex, still crawlable so Google sees it.
+export const metadata: Metadata = { robots: { index: false, follow: true } };
 
 // Sign-in and sign-up: the Clerk form on paper, beside an ink panel with the temple H drawn large over the dot field.
 export default function AuthLayout({ children }: { children: React.ReactNode }) {

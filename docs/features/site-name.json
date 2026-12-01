@@ -1,0 +1,34 @@
+{
+  "title": "Site name in Google, sign-in pages out of results",
+  "slug": "site-name",
+  "status": "agreed",
+  "branch": "app/site-name",
+  "issue": 104,
+  "neon_branch": false,
+  "goal": "Make hulft.app's Google results look right (user, 2026-12-01: 'the google search results are still ugly'): Google should name the site 'Hulft' (or 'Hulft Law' if it won't use 'Hulft', which the Japanese HULFT already uses) instead of 'hulft.app', and the sign-in and sign-up pages should stop appearing as results.",
+  "for_whom": "A lawyer who searches 'hulft.app' or 'hulft law' on Google and should see a clean result: the site's name, then its pages, not a sign-in form.",
+  "done_check": [
+    {"id": "d1", "check": "hulft.app's home page carries schema.org WebSite structured data with name 'Hulft', alternateName 'Hulft Law' and url https://hulft.app/; the Schema Markup Validator (validator.schema.org) reads it with 0 errors and 0 warnings (Google's Rich Results Test does not read WebSite data: it reports 'No items detected'; reopened with the user 2026-12-01)."},
+    {"id": "d2", "check": "/sign-in and /sign-up (and their sub-pages) send noindex (meta robots or X-Robots-Tag) and stay crawlable (robots.txt does not block them); /sitemap.xml no longer lists them (90 entries instead of 92)."},
+    {"id": "d3", "check": "Nothing else changes: the sign-in and sign-up forms still work for a lawyer (signing in lands on the dashboard), and every other public page still has no noindex."}
+  ],
+  "scenarios": [
+    {"id": "s1", "steps": "Open hulft.app's home page source; open /sign-in and /sign-up.", "expect": "The home page has the WebSite data; the two auth pages say noindex; signing in with the test account still reaches the dashboard."},
+    {"id": "s2", "steps": "After release, in Search Console: URL inspection on https://hulft.app/ and /sign-in, request indexing.", "expect": "Within days to weeks (Google's docs), results show 'Hulft' or 'Hulft Law' as the site name and the sign-in page drops out."}
+  ],
+  "out_of_scope": [
+    "The favicon in results (Google already has the logo; results lag; the user requests indexing of the home page).",
+    "Snippets (Google picks page text per query; the home page's description stays).",
+    "Ranking for plain 'hulft' against the Japanese HULFT.",
+    "Organization data, logos or social profiles."
+  ],
+  "decisions": [
+    {"date": "2026-12-01", "note": "Fallback site name 'Hulft Law' (user)."},
+    {"date": "2026-12-01", "note": "Google docs read 2026-12-01: site name = WebSite name + url on the home page, alternateName optional fallback, Google 'generally won't use the same site name for two different sites'; days to weeks. noindex, not robots.txt, and the page must stay crawlable. Favicon: several days to several weeks; request indexing of the home page."},
+    {"date": "2026-12-01", "note": "No app-database branch: no data is read or written (agent)."}
+  ],
+  "progress": [
+    {"date": "2026-12-01", "note": "Scoped with the user in one round (diagnosis of the Google results, then the fallback name); agreed; issue #104."},
+    {"date": "2026-12-01", "note": "Built: websiteLd() in lib/public-law.ts (WebSite, name Hulft, alternateName Hulft Law, url https://hulft.app/) rendered by the home page through JsonLd; (auth)/layout.tsx metadata robots {index:false, follow:true}; sitePaths() no longer lists /sign-in and /sign-up; 2 unit tests (185 pass). Walk on local dev (curl of each page): / carries the WebSite block; /sign-in, /sign-up and /sign-in/factor-one have 'noindex, follow'; /, /pricing, /coverage, /privacy, /terms, /library and /library/act-11-1995/32 have no robots tag; /sitemap.xml 90 entries, none sign-in or sign-up; robots.txt disallows only /api/. Sign-in through the form in a fresh headed browser (test account: email, password, the new-device code) landed on /dashboard. d1: Google's Rich Results Test (code input) on the home markup said 'No items detected' (WebSite is no rich result), so d1 was reopened with the user and now names validator.schema.org, which read WebSite name Hulft, alternateName Hulft Law, url https://hulft.app/ with 0 errors and 0 warnings (screenshot scratchpad/val-website.png). Next: /validate."}
+  ]
+}
