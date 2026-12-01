@@ -37,6 +37,7 @@
     {"date": "2026-12-01", "note": "User: install Node 22, pnpm, the library's packages and wrangler on ampere under /var/tmp/e19309/node; the user creates a Cloudflare API token (Workers, routes, R2 edit) and puts it in /var/tmp/e19309/neon.env as CLOUDFLARE_API_TOKEN."}
   ],
   "progress": [
-    {"date": "2026-12-01", "note": "Scoped with the user; issue #106; branch app/library-cloudflare off origin/main; Neon agent/library-cloudflare (br-falling-block-b7k3h1wq), .env.local points at it, production's kept as .env.main."}
+    {"date": "2026-12-01", "note": "Scoped with the user; issue #106; branch app/library-cloudflare off origin/main; Neon agent/library-cloudflare (br-falling-block-b7k3h1wq), .env.local points at it, production's kept as .env.main."},
+    {"date": "2026-12-01", "note": "d1 before cutover: baseline of today's hulft.app taken through the user's Chrome (test/baseline.json: 272 pages, 4 library sitemaps and /sitemap.xml). The 228 laws of the sample rendered on ampere (tmux libd1: 16,063 pages in 192 s with install), served there by a server that maps paths with the Worker's keyOf, compared in a headed browser with test/compare.js: 272/272 pages identical on status, location, title, description, canonical, JSON-LD, crumbs, h1, article and main text hashes, link count; sitemaps 1-3 identical, 0 has the 79 year lists that left /sitemap.xml and is otherwise identical. Section 32 of act:11/1995 rendered with its styles and fonts (16 /library/_next files, all 200; screenshot d1-section.png in the session scratchpad). Next: the Cloudflare token (user), then bucket, Worker on workers.dev, full render, cutover."}
   ]
 }
