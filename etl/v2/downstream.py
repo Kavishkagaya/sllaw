@@ -245,7 +245,7 @@ def cleanup(state, schemas=("public", "kb")):
     is free for the larger copies; a table is locked while it is rewritten (seconds each)."""
     before = db_mb(state)
     with state.cursor() as c:
-        c.execute("""SELECT format('%I.%I', schemaname, relname) FROM pg_stat_user_tables
+        c.execute("""SELECT format('%%I.%%I', schemaname, relname) FROM pg_stat_user_tables
                      WHERE schemaname = ANY(%s) ORDER BY pg_total_relation_size(relid)""", (list(schemas),))
         tables = [r[0] for r in c.fetchall()]
     state.commit()

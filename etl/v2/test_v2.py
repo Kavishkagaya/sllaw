@@ -394,7 +394,10 @@ class _Conn:
         class C:
             def __enter__(self): return self
             def __exit__(self, *a): return False
-            def execute(self, q, args=None): conn.sql.append((q, conn.autocommit)); conn.args.append(args)
+            def execute(self, q, args=None):
+                if args is not None:   # psycopg2 fills `args` with %-formatting: a bare % in the SQL fails there
+                    q % tuple("x" for _ in args)   # (2026-12-01: format('%I.%I') broke every publish)
+                conn.sql.append((q, conn.autocommit)); conn.args.append(args)
             def fetchone(self): return (500,)
             def fetchall(self): return [("public.marks",), ("kb.chunks",)]
         return C()

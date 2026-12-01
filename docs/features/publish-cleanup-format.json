@@ -1,0 +1,19 @@
+{
+  "title": "Publish's cleanup query fails on its own format string",
+  "slug": "publish-cleanup-format",
+  "status": "agreed",
+  "branch": "main",
+  "issue": null,
+  "neon_branch": null,
+  "goal": "The nightly publish runs again: downstream.cleanup's query has format('%I.%I', ...) in a string psycopg2 also fills with parameters, so psycopg2 reads %I as a slot and raises IndexError (run 2dc32c61, 2026-12-01 02:39, three tries); kb has had no release since 2026-11-18.",
+  "for_whom": "Lawyers using Hulft and the public library: new and replaced laws reach them only through publish.",
+  "done_check": [
+    {"id": "d1", "check": "A unit test runs cleanup's query through psycopg2's own formatting and passes; publish --apply then completes on ampere (a new release in kb), embed follows, and act:19/2102 is gone from kb.docs."}
+  ],
+  "scenarios": [],
+  "out_of_scope": ["Other changes to publish or cleanup."],
+  "decisions": [
+    {"date": "2026-12-01", "note": "User: go. Escape as %%I; publish and embed run by hand today (each --apply asks) instead of waiting for 02:00."}
+  ],
+  "progress": []
+}
