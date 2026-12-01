@@ -15,6 +15,11 @@ def bash(cmd):
 CASES = [
     ("git worktree add -b app/x ../sllaw-x origin/main", "deny"),
     ("git worktree list", None),
+    ("git stash pop", "deny"),
+    ("git stash -q && git rebase -i origin/main; git stash pop -q", "deny"),
+    ("git stash apply", "deny"),
+    ("git stash pop stash@{1}", None),
+    ("git stash list", None),
     ("gh pr merge 41", "deny"),
     ("agent-browser open http://localhost:3000", "deny"),
     ("agent-browser --headed open http://localhost:3000", None),

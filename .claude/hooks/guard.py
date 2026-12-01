@@ -68,6 +68,14 @@ def no_worktree(cmd):
         return "deny", "No worktrees: `git checkout -b app/<slug> origin/main` here in ~/sllaw (CLAUDE.md, Branches)."
 
 
+def stash_pop(cmd):
+    # 2026-12-01: a bare `git stash pop` after a skipped `git stash` popped another session's stash (it shares this
+    # checkout) onto a brief's branch. Name the stash you made, or use `git rebase --autostash`.
+    if has(cmd, r"\bgit\s+stash\s+(pop|apply)\b(?!\s+(stash@\{\d+\}|\d+))"):
+        return "deny", ("Name the stash: `git stash pop stash@{N}` after `git stash list` (other sessions stash in this "
+                        "checkout too), or use `git rebase -i --autosquash --autostash` instead of stashing by hand.")
+
+
 def force_push(cmd):
     if has(cmd, r"\bgit\s+push\b") and (has(cmd, r"\s(-f|--force)(\s|$)") or "--force-with-lease" in cmd):
         return "ask", "Force push rewrites shared history. Needs the user's yes."
@@ -432,7 +440,7 @@ def brief_shell(cmd):
                         "the user for sign-off and keep an agreed scope frozen.")
 
 
-BASH_RULES = [merge_rebase, no_worktree, headed_browser, downloads, production_writes, force_push, brief_shell]
+BASH_RULES = [merge_rebase, no_worktree, stash_pop, headed_browser, downloads, production_writes, force_push, brief_shell]
 
 
 # ---- Scope rules (file edits) -----------------------------------------------------------------------------------
