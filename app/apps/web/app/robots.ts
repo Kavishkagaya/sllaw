@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { SITEMAPS } from "@/lib/library";
+import { SITEMAPS } from "@/lib/public-law";
 
 export default function robots(): MetadataRoute.Robots {
   return {

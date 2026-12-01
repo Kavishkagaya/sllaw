@@ -4,6 +4,9 @@ import { lawName, titleCase } from "./law";
 /** The address search engines are given for every library page, from any deployment: only hulft.app is crawled. */
 export const SITE = "https://hulft.app";
 /** IndexNow's key (lib/indexnow.ts): public, served at /<key>.txt; here so the proxy can name it without the api. */
+/** How many /library/sitemap/N.xml files the library build writes (apps/library lib/library.ts). */
+export const SITEMAPS = 4;
+
 export const INDEXNOW_KEY = "c83327f527a2e6c62b416491061b4200";
 
 /** The library's kinds, in the order a lawyer looks for them; each has its own listing page under /library/<slug>. */
@@ -215,18 +218,27 @@ export function legislationLd(
 /** A JSON-LD script's text: `<` escaped so a title can never close the script tag. */
 export const ldJson = (x: object) => JSON.stringify(x).replace(/</g, "\\u003c");
 
-/** The site's own public pages (not sign-in or sign-up: they are noindex, site-name #104) and the library's lists: its front page, each kind, each year a
- *  kind listed by year has a law in. What /sitemap.xml lists; the laws and sections are in /library/sitemap/N.xml. */
-export function sitePaths(rows: { kind: string; year: number | null }[]) {
-  const years = KINDS.filter((k) => k.list === "years").flatMap((k) =>
+/** The site's own public pages (not sign-in or sign-up: they are noindex, site-name #104), the library's front page
+ *  and each kind: what /sitemap.xml lists, fixed, so the app reads no library data (library-cloudflare #106). */
+export const sitePaths = () => [
+  "/",
+  "/coverage",
+  "/pricing",
+  "/privacy",
+  "/terms",
+  "/library",
+  ...KINDS.map((k) => `/library/${k.slug}`),
+];
+
+/** Each year a kind listed by year has a law in: in /library/sitemap/0.xml with the laws and sections. */
+export function yearPaths(rows: { kind: string; year: number | null }[]) {
+  return KINDS.filter((k) => k.list === "years").flatMap((k) =>
     [
       ...new Set(
         rows.filter((r) => r.kind === k.slug && r.year && r.year <= new Date().getFullYear()).map((r) => r.year),
       ),
     ].map((y) => `/library/${k.slug}/${y}`),
   );
-  const pages = ["/", "/coverage", "/pricing", "/privacy", "/terms"];
-  return [...pages, "/library", ...KINDS.map((k) => `/library/${k.slug}`), ...years];
 }
 
 /** schema.org WebSite for the home page: the name Google shows for the site (site-name #104). The Japanese HULFT

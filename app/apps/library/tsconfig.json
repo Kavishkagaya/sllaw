@@ -1,0 +1,23 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "preserve",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@clerk/react": [
+        "../../node_modules/.pnpm/@clerk+react@6.17.8_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/@clerk/react"
+      ],
+      "@/components/link": ["./link.tsx"],
+      "@/lib/library": ["./lib/library.ts"],
+      "@/*": ["../web/*"]
+    }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules", "out"]
+}

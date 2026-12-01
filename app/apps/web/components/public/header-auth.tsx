@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import Link from "next/link";
+import Link from "@/components/link";
 import { cta } from "@/components/public/site";
 
 /** The header's right end: "Open Hulft" when signed in, else Sign in and Start free (read in the browser). */
