@@ -1,4 +1,10 @@
 // The public law pages' URLs and names (public-law #99): act:11/1995 <-> act-11-1995, a section by its label.
+import { lawName, titleCase } from "./law";
+
+/** The address search engines are given for every library page, from any deployment: only hulft.app is crawled. */
+export const SITE = "https://hulft.app";
+/** IndexNow's key (lib/indexnow.ts): public, served at /<key>.txt; here so the proxy can name it without the api. */
+export const INDEXNOW_KEY = "c83327f527a2e6c62b416491061b4200";
 
 /** The library's kinds, in the order a lawyer looks for them; each has its own listing page under /library/<slug>. */
 export const KINDS = [
@@ -127,4 +133,98 @@ export function contentsOf(chunks: Head[]) {
 export function officialSource(url: string | null | undefined) {
   const m = url?.match(/^https?:\/\/((?:www\.)?(parliament\.lk|documents\.gov\.lk))\//i);
   return m && url ? { url, site: m[2]!.toLowerCase() } : null;
+}
+
+/** A law's name as lawyers search for it, with its number and year once (indexnow-schema d2): "Arbitration Act, No.
+ *  11 of 1995" as stored; "Stock" (an early Act stored without them) -> "Stock Act No. 1 of 1950"; a chapter
+ *  "Affidavits (Chapter 24)"; the Constitution as stored. */
+export function fullTitle(key: string, title: string | null) {
+  const name = lawName(key);
+  const t = titleCase((title ?? name).trim()).replace(/[\s,]+$/, "");
+  if (t === name) return t;
+  const m = key.match(/^(act|law):(\w+)\/(\d{4})$/);
+  if (m) {
+    if (new RegExp(`\\bNo\\.?\\s*${m[2]}\\b`, "i").test(t)) return t;
+    return /\b(Act|Law)$/i.test(t) ? `${t}, No. ${m[2]} of ${m[3]}` : `${t} ${name}`;
+  }
+  return /^cap/.test(key) && !t.includes(name.split(",")[0]!) ? `${t} (${name})` : t;
+}
+
+/** A law's page and its sections' pages, as full URLs (the sitemaps, IndexNow). */
+export function lawUrls(key: string, chunks: Head[]) {
+  const law = `${SITE}/library/${slugOf(key)}`;
+  return [law, ...sectionsOf(chunks).map((s) => `${law}/${encodeURIComponent(s.slug)}`)];
+}
+
+/** schema.org BreadcrumbList for a page's trail (Google shows it in results): the visible crumbs that link, then the
+ *  page itself (Google wants a URL on every item but the last, so a section's unlinked Part is left out). */
+export function breadcrumbLd(items: [string, string | null][], current: string) {
+  const trail = [...items.filter(([, href]) => href), [current, null] as [string, null]];
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: trail.map(([name, href], n) => ({
+      "@type": "ListItem",
+      position: n + 1,
+      name,
+      ...(href ? { item: SITE + href } : {}),
+    })),
+  };
+}
+
+const LEGISLATION_TYPE: Record<string, string> = {
+  act: "Act",
+  law: "Law",
+  cap: "Chapter",
+  cap1956: "Chapter",
+  constitution: "Constitution",
+  amendment: "Constitutional amendment",
+};
+
+/** schema.org Legislation for a law, or for one of its sections (isPartOf the law): for Bing and AI search; Google
+ *  shows no rich result for it (search gallery, read 2026-12-01). */
+export function legislationLd(
+  key: string,
+  title: string | null,
+  year: number | null,
+  section?: { name: string; slug: string },
+) {
+  const url = `${SITE}/library/${slugOf(key)}`;
+  const law = {
+    "@type": "Legislation",
+    name: fullTitle(key, title),
+    url,
+    legislationIdentifier: lawName(key),
+    legislationType: LEGISLATION_TYPE[key.split(":")[0]!] ?? "Act",
+    legislationJurisdiction: "Sri Lanka",
+    inLanguage: "en",
+    ...(year && /^(act|law):/.test(key) ? { legislationDate: String(year) } : {}),
+  };
+  if (!section) return { "@context": "https://schema.org", ...law };
+  return {
+    "@context": "https://schema.org",
+    "@type": "Legislation",
+    name: `${section.name}, ${law.name}`,
+    url: `${url}/${encodeURIComponent(section.slug)}`,
+    legislationJurisdiction: "Sri Lanka",
+    inLanguage: "en",
+    isPartOf: law,
+  };
+}
+
+/** A JSON-LD script's text: `<` escaped so a title can never close the script tag. */
+export const ldJson = (x: object) => JSON.stringify(x).replace(/</g, "\\u003c");
+
+/** The site's own pages (sign-in and sign-up too) and the library's lists: its front page, each kind, each year a
+ *  kind listed by year has a law in. What /sitemap.xml lists; the laws and sections are in /library/sitemap/N.xml. */
+export function sitePaths(rows: { kind: string; year: number | null }[]) {
+  const years = KINDS.filter((k) => k.list === "years").flatMap((k) =>
+    [
+      ...new Set(
+        rows.filter((r) => r.kind === k.slug && r.year && r.year <= new Date().getFullYear()).map((r) => r.year),
+      ),
+    ].map((y) => `/library/${k.slug}/${y}`),
+  );
+  const pages = ["/", "/coverage", "/pricing", "/privacy", "/terms", "/sign-in", "/sign-up"];
+  return [...pages, "/library", ...KINDS.map((k) => `/library/${k.slug}`), ...years];
 }

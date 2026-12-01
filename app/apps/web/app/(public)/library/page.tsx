@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { KINDS } from "@/lib/public-law";
+import { breadcrumbLd, KINDS } from "@/lib/public-law";
 import { FindAny } from "./filter-list";
-import { libraryRows, rowsOf, shell } from "./parts";
+import { JsonLd, libraryRows, rowsOf, shell } from "./parts";
 
 export const metadata = {
   title: "Library: the law of Sri Lanka, section by section",
@@ -23,6 +23,7 @@ export default async function LibraryPage() {
   const rows = await libraryRows();
   return (
     <main className={shell}>
+      <JsonLd data={breadcrumbLd([], "Library")} />
       <h1 className="pt-6 text-[36px] leading-[1.08] font-semibold tracking-[-0.025em] sm:text-[48px]">
         The law of Sri Lanka
       </h1>

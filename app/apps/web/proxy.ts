@@ -1,5 +1,6 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { INDEXNOW_KEY } from "@/lib/public-law";
 
 // Every page needs a session except the public site (/, pricing, coverage, privacy, terms), sign-in, sign-up, the
 // Clerk webhook and the workflow runtime's routes (called by
@@ -13,6 +14,7 @@ const isPublic = createRouteMatcher([
   "/library(.*)",
   "/sitemap.xml",
   "/robots.txt",
+  `/${INDEXNOW_KEY}.txt`,
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/api/webhooks(.*)",

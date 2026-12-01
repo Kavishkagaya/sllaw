@@ -3,8 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { lawName, textAs, titleCase } from "@/lib/law";
 import { lawContents } from "@/lib/library";
-import { contentsOf, keyOf, partName, sectionName, slugOf, splitPath } from "@/lib/public-law";
-import { Head, lawCrumbs, shell } from "../parts";
+import {
+  contentsOf,
+  fullTitle,
+  keyOf,
+  legislationLd,
+  partName,
+  sectionName,
+  slugOf,
+  splitPath,
+} from "@/lib/public-law";
+import { Head, JsonLd, lawCrumbs, shell } from "../parts";
 
 // A law's contents (public-law #99), Part by Part, each section a link to its page. No text is read here. Built on
 // its first visit and cached (lib/library.ts).
@@ -22,7 +31,7 @@ export async function generateMetadata(p: Params): Promise<Metadata> {
   if (!doc) return {};
   const title = titleCase((doc.title ?? lawName(doc.key)).trim());
   return {
-    title: `${title} (${lawName(doc.key)})`,
+    title: fullTitle(doc.key, doc.title),
     description: `The ${title}, ${lawName(doc.key)}: its Parts and sections, each with its text.`,
   };
 }
@@ -36,6 +45,7 @@ export default async function LawPage(p: Params) {
   return (
     <main className={shell}>
       <Head crumbs={lawCrumbs(key, doc.year)} title={title} sub={`${lawName(key)}, text ${textAs(key)}`} />
+      <JsonLd data={legislationLd(key, doc.title, doc.year)} />
       <div className="mt-10 space-y-10 border-t pt-8">
         {groups.map((g, n) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: groups are in a fixed order

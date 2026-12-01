@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { lawName, textAs, titleCase } from "@/lib/law";
 import { lawSection } from "@/lib/library";
-import { keyOf, partName, sectionName, slugOf, splitPath } from "@/lib/public-law";
-import { Crumbs, lawCrumbs } from "../../parts";
+import { fullTitle, keyOf, legislationLd, partName, sectionName, slugOf, splitPath } from "@/lib/public-law";
+import { Crumbs, JsonLd, lawCrumbs } from "../../parts";
 import { SectionWork } from "./work";
 
 // One section (public-law #99), laid out like a printed Act: number and marginal note in the margin, the text beside
@@ -30,7 +30,7 @@ export async function generateMetadata(p: Params): Promise<Metadata> {
   if (!s) return {};
   const note = splitPath(s.head.path).note;
   return {
-    title: `${sectionName(s.key, s.head)}, ${titleOf(s)}`,
+    title: `${sectionName(s.key, s.head)}, ${fullTitle(s.key, s.title)}`,
     description: `${sectionName(s.key, s.head)} of the ${titleOf(s)} (${lawName(s.key)})${note ? `: ${note}` : ""}. ${s.text.slice(0, 120).replace(/\s+/g, " ").trim()}…`,
     alternates: { canonical: `/library/${slugOf(s.key)}/${encodeURIComponent(s.head.slug)}` },
   };
@@ -53,7 +53,8 @@ export default async function SectionPage(p: Params) {
 
   return (
     <main className={`mx-auto px-4 pt-8 pb-20 sm:px-6 max-w-[1080px]`}>
-      <Crumbs items={crumbs} />
+      <Crumbs items={crumbs} current={sectionName(key, head)} />
+      <JsonLd data={legislationLd(key, s.title, s.year, { name: sectionName(key, head), slug: head.slug })} />
 
       <h1 className="mt-8 max-w-[760px] text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] sm:text-[34px]">
         {sectionName(key, head)} of the {title}
