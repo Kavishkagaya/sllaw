@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { joinPieces, keyOf, officialSource, sectionOf, sectionsOf, slugOf } from "./public-law";
+import {
+  breadcrumbLd,
+  fullTitle,
+  joinPieces,
+  keyOf,
+  lawUrls,
+  ldJson,
+  legislationLd,
+  officialSource,
+  sectionOf,
+  sectionsOf,
+  slugOf,
+} from "./public-law";
 
 describe("library slugs", () => {
   it("round-trips every law kind", () => {
@@ -69,5 +81,74 @@ describe("source link", () => {
       null,
     ])
       expect(officialSource(u)).toBeNull();
+  });
+});
+
+describe("search titles and structured data (indexnow-schema)", () => {
+  it("names a law with its number and year once", () => {
+    expect(fullTitle("act:11/1995", "Arbitration Act, No. 11 of 1995")).toBe("Arbitration Act, No. 11 of 1995");
+    expect(fullTitle("act:1/1950", "Stock")).toBe("Stock Act No. 1 of 1950");
+    expect(fullTitle("act:6/1950", "Plant Protection (Amendment) Act")).toBe(
+      "Plant Protection (Amendment) Act, No. 6 of 1950",
+    );
+    expect(fullTitle("act:4/2030", null)).toBe("Act No. 4 of 2030");
+    expect(fullTitle("cap:24", "Affidavits")).toBe("Affidavits (Chapter 24)");
+    expect(fullTitle("cap:235@5648", "Masters Attendant")).toBe("Masters Attendant (Chapter 235)");
+    expect(fullTitle("cap1956:75", "Abolition of Slavery")).toBe("Abolition of Slavery (Chapter 75, 1956 edition)");
+    expect(legislationLd("amendment:17", "17th Amendment", null)).toMatchObject({
+      legislationIdentifier: "Amendment No. 17 to the Constitution",
+    });
+    expect(fullTitle("constitution", "Constitution of the Democratic Socialist Republic of Sri Lanka")).toBe(
+      "Constitution of the Democratic Socialist Republic of Sri Lanka",
+    );
+  });
+
+  it("lists a law's page and its sections' pages", () => {
+    expect(
+      lawUrls("act:11/1995", [
+        { id: 1, label: "1", path: null },
+        { id: 2, label: "Schedule", path: null },
+        { id: 3, label: "Schedule", path: null },
+      ]),
+    ).toEqual([
+      "https://hulft.app/library/act-11-1995",
+      "https://hulft.app/library/act-11-1995/1",
+      "https://hulft.app/library/act-11-1995/Schedule",
+      "https://hulft.app/library/act-11-1995/Schedule-2",
+    ]);
+  });
+
+  it("ends the breadcrumb at the page, with a URL on every other item", () => {
+    const ld = breadcrumbLd(
+      [
+        ["Library", "/library"],
+        ["Acts", "/library/acts"],
+        ["Part VII", null],
+      ],
+      "Section 32",
+    );
+    expect(ld.itemListElement).toEqual([
+      { "@type": "ListItem", position: 1, name: "Library", item: "https://hulft.app/library" },
+      { "@type": "ListItem", position: 2, name: "Acts", item: "https://hulft.app/library/acts" },
+      { "@type": "ListItem", position: 3, name: "Section 32" },
+    ]);
+  });
+
+  it("describes a section as part of its law", () => {
+    const ld = legislationLd("act:11/1995", "Arbitration Act, No. 11 of 1995", 1995, {
+      name: "Section 32",
+      slug: "32",
+    });
+    expect(ld).toMatchObject({
+      "@type": "Legislation",
+      name: "Section 32, Arbitration Act, No. 11 of 1995",
+      url: "https://hulft.app/library/act-11-1995/32",
+      isPartOf: { legislationIdentifier: "Act No. 11 of 1995", legislationDate: "1995", legislationType: "Act" },
+    });
+    expect(legislationLd("cap:24", "Affidavits", 1980)).not.toHaveProperty("legislationDate");
+  });
+
+  it("never lets a title close the script tag", () => {
+    expect(ldJson({ name: "</script><b>" })).not.toContain("<");
   });
 });

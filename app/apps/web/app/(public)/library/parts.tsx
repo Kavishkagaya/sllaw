@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { KINDS, type Kind, kindOf, type Row } from "@/lib/public-law";
+import { breadcrumbLd, KINDS, type Kind, kindOf, ldJson, type Row } from "@/lib/public-law";
 
 // Shared by the public law pages (public-law #99): the rows, the breadcrumb, the page head.
 
@@ -18,7 +18,14 @@ export function lawCrumbs(key: string, year: number | null): [string, string | n
   ];
 }
 
-export function Crumbs({ items }: { items: [string, string | null][] }) {
+/** Structured data for search engines (indexnow-schema #102). */
+export function JsonLd({ data }: { data: object }) {
+  // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON built by us, `<` escaped (ldJson)
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(data) }} />;
+}
+
+/** The visible trail, and the same trail ending at this page as a BreadcrumbList. */
+export function Crumbs({ items, current }: { items: [string, string | null][]; current: string }) {
   return (
     <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
       <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
@@ -35,6 +42,7 @@ export function Crumbs({ items }: { items: [string, string | null][] }) {
           </li>
         ))}
       </ol>
+      <JsonLd data={breadcrumbLd(items, current)} />
     </nav>
   );
 }
@@ -42,7 +50,7 @@ export function Crumbs({ items }: { items: [string, string | null][] }) {
 export function Head({ crumbs, title, sub }: { crumbs: [string, string | null][]; title: string; sub?: string }) {
   return (
     <>
-      <Crumbs items={crumbs} />
+      <Crumbs items={crumbs} current={title} />
       <h1 className="mt-8 max-w-[800px] text-[30px] leading-[1.12] font-semibold tracking-[-0.02em] sm:text-[40px]">
         {title}
       </h1>

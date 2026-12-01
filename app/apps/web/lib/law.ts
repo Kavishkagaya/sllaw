@@ -7,8 +7,11 @@ export function lawName(key: string) {
   if (kind === "act" && year) return `Act No. ${n} of ${year}`;
   if (kind === "law" && year) return `Law No. ${n} of ${year}`;
   if (kind === "ord" && year) return `Ordinance No. ${n} of ${year}`;
-  if (kind === "cap" || kind === "cap1956") return `Chapter ${rest}${kind === "cap1956" ? " (1956 ed.)" : ""}`;
+  // cap:235@5648: the second Chapter 235 of the 1980 listing; the @ part is ours, never shown
+  if (kind === "cap" || kind === "cap1956")
+    return `Chapter ${rest.split("@")[0]}${kind === "cap1956" ? ", 1956 edition" : ""}`;
   if (kind === "constitution") return "Constitution of Sri Lanka";
+  if (kind === "amendment") return `Amendment No. ${rest} to the Constitution`;
   if (kind === "ca") return "Court of Appeal judgment";
   if (kind === "sc") return "Supreme Court judgment";
   if (kind === "gazette") return `Gazette Extraordinary No. ${rest}`;

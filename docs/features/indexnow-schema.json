@@ -1,0 +1,44 @@
+{
+  "title": "IndexNow and structured data for the library",
+  "slug": "indexnow-schema",
+  "status": "agreed",
+  "branch": "app/indexnow-schema",
+  "issue": 102,
+  "neon_branch": false,
+  "goal": "Get the public library found faster in search (user, 2026-12-01, 'fast track' after the library went live 2026-11-30): tell Bing and the other IndexNow engines about every library page, and on each nightly publish the pages that changed; give every library page breadcrumbs and law/section pages Legislation structured data; put the law's number and year in page titles.",
+  "for_whom": "A Sri Lankan lawyer searching Google, Bing or an AI search for a section or an Act ('section 32 Arbitration Act', 'Act No. 11 of 1995'), who should land on Hulft's page for it.",
+  "done_check": [
+    {"id": "d1", "check": "Every library page (front, kind, year, law, section) carries BreadcrumbList JSON-LD matching its visible crumbs; law and section pages also carry schema.org Legislation (name, identifier, year, jurisdiction Sri Lanka, kind; a section isPartOf its law). Google's Rich Results Test shows valid breadcrumbs with 0 errors on an Act section, an Act, a Revised Edition chapter's section and a Constitution Article."},
+    {"id": "d2", "check": "Titles carry the law's number and year once: a section reads like 'Section 32, Arbitration Act No. 11 of 1995 · Hulft', a law page the same without the section; the Constitution and Revised Edition chapters read naturally (no doubled number, no 'No. null')."},
+    {"id": "d3", "check": "hulft.app serves the IndexNow key file at its root; the nightly publish's library webhook sends the replaced laws' page and section URLs to IndexNow from hulft.app only (staging, previews and local dev send nothing); a failed ping is logged and never fails the webhook."},
+    {"id": "d4", "check": "A one-off run, by hand after release and with the user's yes, submits every URL in hulft.app's sitemaps (~85,751, in batches of at most 10,000); every batch answers 200 or 202."},
+    {"id": "d5", "check": "Bing Webmaster Tools (added by the user, imported from Search Console) shows the IndexNow submissions for hulft.app."}
+  ],
+  "scenarios": [
+    {"id": "s1", "steps": "Run Google's Rich Results Test on hulft.app's page for section 32 of the Arbitration Act, and on Article 126 of the Constitution.", "expect": "Breadcrumb detected, valid, 0 errors; the title in the page head names the Act with its number and year."},
+    {"id": "s2", "steps": "A nightly publish replaces one Act; read the webhook's log on hulft.app.", "expect": "The Act's page and its section URLs were sent to IndexNow and the reply was 200 or 202; the library pages refreshed as before."},
+    {"id": "s3", "steps": "A few days after the one-off submission, open Bing Webmaster Tools' IndexNow report for hulft.app.", "expect": "The submitted URLs are listed as received."}
+  ],
+  "out_of_scope": [
+    "Public judgment pages (the next brief).",
+    "Question/answer pages written by an agent.",
+    "Organization or WebSite structured data on the home page, FAQ or other rich-result types.",
+    "Any Google-side submission beyond the sitemaps already in Search Console (Google does not take IndexNow).",
+    "Rewording or summarising the law's text for search."
+  ],
+  "decisions": [
+    {"date": "2026-12-01", "note": "All library URLs submitted once, then only replaced laws nightly (user)."},
+    {"date": "2026-12-01", "note": "Breadcrumbs everywhere in the library plus Legislation on law and section pages, although Google shows no Legislation rich result (search gallery, read 2026-12-01): it is for Bing and AI search (user)."},
+    {"date": "2026-12-01", "note": "IndexNow facts (indexnow.org/documentation, read 2026-12-01): up to 10,000 URLs per POST, key file {key}.txt at the root, 200/202 success, 422 URL not on host, 429 too many; participating engines share submissions; Google is not a participant."},
+    {"date": "2026-12-01", "note": "No app-database branch: the work reads only the shared law corpus (agent)."},
+    {"date": "2026-12-01", "note": "A section's BreadcrumbList leaves out its unlinked Part crumb and ends at the section itself: Google wants a URL on every item but the last (agent)."},
+    {"date": "2026-12-01", "note": "lawName no longer shows our internals anywhere it is used: cap:235@5648 -> 'Chapter 235', cap1956 -> 'Chapter 75, 1956 edition' (was '(1956 ed.)', which doubled brackets in titles), amendment:17 -> 'Amendment No. 17 to the Constitution' (was the raw key, also in the visible subtitle) (agent)."},
+    {"date": "2026-12-01", "note": "pingLaws reads each replaced law's contents (one small query each, 8 at a time) inside after(): fine for a nightly publish of a few laws; a full republish of thousands could hit the function's time limit and stop with a log line only. If that matters, read the sitemap's labels query instead (agent)."},
+    {"date": "2026-12-01", "note": "After release, send one URL before the bulk run: Vercel's Bot Protection challenges plain clients, so an IndexNow engine's key-file check could be refused (403 on every batch); one probe shows it (advisor)."}
+  ],
+  "progress": [
+    {"date": "2026-12-01", "note": "Scoped with the user in one round; agreed; issue #102."},
+    {"date": "2026-12-01", "note": "Built all five. How: helpers in lib/public-law.ts (fullTitle, lawUrls, breadcrumbLd, legislationLd, ldJson; unit tests in public-law.test.ts, 183 pass), JsonLd in library/parts.tsx (Crumbs emits the BreadcrumbList for every page with a trail; the front page its own), lib/indexnow.ts (submitUrls in batches of 10,000; pingLaws from the library webhook in after(), only when VERCEL_ENV=production, errors logged), key file app/c83327f527a2e6c62b416491061b4200.txt (static, public in proxy.ts), sitemap.ts on lawUrls, scripts/indexnow-all.ts for d4. Local walk (dev, curl of each page's <title> and ld+json): act-11-1995/32 'Section 32, Arbitration Act, No. 11 of 1995 · Hulft', crumbs Library > Acts > 1995 > Arbitration Act... > Section 32, Legislation isPartOf Act No. 11 of 1995 (1995); act-11-1995 'Arbitration Act, No. 11 of 1995' (the old '(Act No. 11 of 1995)' double gone); act-1-1950 'Stock Act No. 1 of 1950'; constitution-1978/126 'Article 126, Constitution of the Democratic Socialist Republic of Sri Lanka (1978, as enacted)'; cap-24 'Affidavits (Chapter 24)', cap-24/1 'Section 1, Affidavits (Chapter 24)'; /library, /library/acts/1995, /library/constitution carry breadcrumbs. Key file 200 text/plain. Webhook with a local secret: {revalidated:1} for act:11/1995 + an unknown key, and no IndexNow call outside production. indexnow-all.ts dry run: 85,838 URLs, nothing sent. NODE_ENV=production build passes (key file static). Left for after release on hulft.app: d1's Rich Results Test (needs a public URL; staging is behind Vercel's login), d3's first nightly ping in Vercel's logs, d4's send (user's yes), d5 (user adds Bing Webmaster Tools)."},
+    {"date": "2026-12-01", "note": "Advisor's review, fixed: (1) lawName leaked internals into titles and identifiers (cap:235@5648, cap1956 '(1956 ed.)' in brackets, amendment:17 raw); walked after the fix: cap1956-75 'Abolition of Slavery (Chapter 75, 1956 edition)', cap-235@5648 'Masters Attendant* (Chapter 235)' (the * is in the stored title), amendment-17 identifier 'Amendment No. 17 to the Constitution', law-1-1975 'Declaration Of Assets And Liabilities Law, No. 1 of 1975'. (2) d4 covered only the library sitemaps: sitePaths() now builds /sitemap.xml's list for both the sitemap and indexnow-all.ts; dry run 85,929 URLs (92 in /sitemap.xml, matching its <loc> count, + 85,837 library pages), nothing sent. d1 checked now, not after release: Google's Rich Results Test (Code tab, each page's <title> and ld+json from local dev pasted; signed in, in the user's Chrome, one step at a time) on act-11-1995/32, act-11-1995, cap-24/1, constitution-1978/126 and /library: each '1 valid item detected', Breadcrumbs, 0 errors. Screenshots in the session scratchpad rrt/ (lib-act-11-1995_32.png, ok-act-11-1995.png, ok-cap-24_1.png, ok-constitution-1978_126.png, ok-front.png). Next: /validate."}
+  ]
+}
