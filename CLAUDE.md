@@ -93,6 +93,9 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
   offers a preview before sign-off, also when a bug fix puts a new screen in front of users (2026-11-29, a wait line
   scoped as a one-liner the user then wanted full-screen and animated): `"preview": true` on the scoping brief (asks the user) opens its branch for
   edits; the preview runs locally, uncommitted, and the user agrees or reshapes the scope from what they saw. *Guarded.*
+- **A done-check's tool is tested before the brief is agreed** (user, 2026-12-01, after d1 of site-name named Google's
+  Rich Results Test, which does not read WebSite data): every done-check that names a tool or test has been run once or
+  checked in its docs to measure that thing. Ask the advisor before writing the done-checks and again before /validate.
 - **Unrelated work during a task goes to a subagent**, so the main thread stays on the task (2026-10-10); **every subagent runs on the cheapest model that can do its job** (user, 2026-11-11):
   chosen per spawn for that job (no agent definition pins one): haiku for search, reading and summaries, sonnet for
   ordinary code and most validation, opus only for hard judgement. *Guarded: every spawn but a fork names `model`.*

@@ -10,7 +10,9 @@ import {
   officialSource,
   sectionOf,
   sectionsOf,
+  sitePaths,
   slugOf,
+  websiteLd,
 } from "./public-law";
 
 describe("library slugs", () => {
@@ -150,5 +152,24 @@ describe("search titles and structured data (indexnow-schema)", () => {
 
   it("never lets a title close the script tag", () => {
     expect(ldJson({ name: "</script><b>" })).not.toContain("<");
+  });
+});
+
+describe("site name and auth pages in search (site-name)", () => {
+  it("names the site Hulft, with Hulft Law as the fallback", () => {
+    expect(websiteLd()).toEqual({
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Hulft",
+      alternateName: "Hulft Law",
+      url: "https://hulft.app/",
+    });
+  });
+
+  it("keeps sign-in and sign-up out of the sitemap", () => {
+    const paths = sitePaths([{ kind: "acts", year: 1995 }]);
+    expect(paths).not.toContain("/sign-in");
+    expect(paths).not.toContain("/sign-up");
+    expect(paths).toContain("/");
   });
 });

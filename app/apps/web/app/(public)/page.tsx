@@ -4,7 +4,9 @@ import { CoverageStats } from "@/components/public/coverage-stats";
 import { HeroChat } from "@/components/public/hero-chat";
 import { LandingMotion, MOTION_FLAG } from "@/components/public/landing-motion";
 import { btn, cta, ctaQuiet, Eyebrow, Plans } from "@/components/public/site";
+import { websiteLd } from "@/lib/public-law";
 import { serverApi } from "@/trpc/server";
+import { JsonLd } from "./library/parts";
 
 // The public landing (neethi-redesign d3), in the agreed order: hero (the colleague), Introducing Case, the colleague at
 // work, the law as it stands, trust, pricing, FAQ, the closing banner. Every quoted law is verbatim from the corpus
@@ -21,6 +23,7 @@ export default async function Landing() {
   const counts = await (await serverApi()).corpus.coverage().catch(() => null);
   return (
     <main>
+      <JsonLd data={websiteLd()} />
       {/* biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed string of ours, set before first paint */}
       <script dangerouslySetInnerHTML={{ __html: MOTION_FLAG }} />
       <LandingMotion />
