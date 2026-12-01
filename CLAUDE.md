@@ -85,7 +85,10 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
   changes to GitHub environments, secrets or variables ask. A local `vercel promote` or hulft-prod migration is the
   by-hand fallback (asks; promote needs origin/main's code validated). Vercel's production branch is `production`,
   which nobody pushes to. *Guarded.*
-- **Browser tests run headed** (`agent-browser --headed`); the user watches (2026-10-27). *Guarded.*
+- **Browser tests run headed** (`agent-browser --headed`); the user watches (2026-10-27). *Guarded.* **Look after every
+  action** (user, 2026-12-01, after a scripted loop clicked a button that did nothing, then hit a sign-in dialog, and
+  waited out its timers both times): one action per step, then a targeted eval or screenshot of what the page shows
+  now, before the next; never a loop that assumes the page did what was asked.
 - **Seeing comes before agreeing** (user, 2026-11-14): for work the user judges by eye (a page's look or motion), /scope
   offers a preview before sign-off, also when a bug fix puts a new screen in front of users (2026-11-29, a wait line
   scoped as a one-liner the user then wanted full-screen and animated): `"preview": true` on the scoping brief (asks the user) opens its branch for
