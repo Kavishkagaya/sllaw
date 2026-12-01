@@ -252,7 +252,13 @@ in v1; an entity graph can be built later from the same per-file JSON.
   docs: the ISR read/write price per plan. Checked in Search Console after release (2026-11-30): with Bot Protection
   on Challenge and the /library rate limit, Google fetched all four library sitemaps (85,751 URLs) and the live URL
   test of /library/act-11-1995/32 got the full page (text and counts, no challenge), so Googlebot gets through; plain
-  curl gets 429 challenge. Indexing was requested for that page.
+  curl gets 429 challenge. Indexing was requested for that page. **Google on 2026-12-01** (two days after launch):
+  `site:hulft.app` about 10,600 results (laws and sections; some still under their old titles, e.g. "(Chapter 209
+  (1956 ed.))"); Search Console Performance 0 impressions, 0 clicks (data only to Nov 29); Sitemaps: library 0-3 read
+  Nov 30, 85,751 pages discovered, /sitemap.xml read Nov 29 (7 then, 92 now); Indexing report "processing". Not on
+  page one for "section 32 arbitration act sri lanka" (commonlii, slnarbcentre, srilankalaw.lk, lankalaw, desaram...)
+  nor for "Water Resources Board Act sri lanka" (wrb.lk, climate-laws, lawlanka, paralegal.lk...), although cap-280 is
+  indexed: indexed is not ranked; older sites with links outrank a 2-day-old domain.
 - **Production and staging (prod-infra #86, 2026-11-29):** production is hulft.app (bought in Vercel, $9.99 first year,
   $15 renewal): Neon hulft-prod (Singapore, free), R2 hulft-files (APAC, CORS PUT from https://hulft.app only; token
   `hulft-prod: R2 hulft-files`, and `hulft-prod: Workers AI` for embeddings), Zilliz `files_prod`, Clerk production
