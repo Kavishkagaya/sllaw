@@ -12,6 +12,7 @@
       "!**/.next",
       "!**/.turbo",
       "!**/.vercel",
+      "!apps/library/out",
       "!**/next-env.d.ts",
       "!**/drizzle",
       "!**/migrations/meta",

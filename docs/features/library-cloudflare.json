@@ -32,7 +32,9 @@
     {"date": "2026-12-01", "note": "Free Workers plan; over the daily limit library pages fail closed until 00:00 UTC (user)."},
     {"date": "2026-12-01", "note": "Staging serves the same Worker and bucket; the page picks the Clerk key by host (user)."},
     {"date": "2026-12-01", "note": "Cutover order: the Worker route goes live and passes d1 before the Vercel deploy that deletes the library; turning the route off is the rollback until then. Cloudflare DNS, the route and the first full upload are production writes and ask the user."},
-    {"date": "2026-12-01", "note": "The full render reads kb rows per law (small rows, text from R2); its Neon egress is estimated before it runs (metered)."}
+    {"date": "2026-12-01", "note": "The full render reads kb rows per law (small rows, text from R2); its Neon egress is estimated before it runs (metered)."},
+    {"date": "2026-12-01", "note": "Renderer: apps/library, Next static export (SSG) reusing apps/web's components (the user proposed the same: another app in the monorepo, run on ampere). Spike: asset names are identical across builds of different law sets (act:11/1995 alone vs with law:2/1974)."},
+    {"date": "2026-12-01", "note": "User: install Node 22, pnpm, the library's packages and wrangler on ampere under /var/tmp/e19309/node; the user creates a Cloudflare API token (Workers, routes, R2 edit) and puts it in /var/tmp/e19309/neon.env as CLOUDFLARE_API_TOKEN."}
   ],
   "progress": [
     {"date": "2026-12-01", "note": "Scoped with the user; issue #106; branch app/library-cloudflare off origin/main; Neon agent/library-cloudflare (br-falling-block-b7k3h1wq), .env.local points at it, production's kept as .env.main."}

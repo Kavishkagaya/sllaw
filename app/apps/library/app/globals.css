@@ -1,0 +1,4 @@
+/* The app's styles (apps/web/app/globals.css), with Tailwind also reading the app's components the library uses. */
+@import "../../web/app/globals.css";
+@source "../../web/components";
+@source "../../web/lib";

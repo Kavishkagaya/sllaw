@@ -92,6 +92,10 @@ office: imported by db, ai, services, api, apps/web (pure: the case office's sch
   Procedures by role: `signedUser`, `superAdmin`, `workspaceUser`, `workspaceAdmin`, `caseViewer`,
   `caseEditor`, `caseAuthor`, `chatViewer`, `chatOwner` (docs/APP.md, Access).
 - **`apps/web`**: Next.js UI. Calls `api` only (tRPC).
+- **`apps/library`** (library-cloudflare #106): the public library as static files (`next build` with `output:
+  "export"`), rendered on ampere and served from R2 by a Cloudflare Worker on hulft.app/library*; nothing of it runs on
+  Vercel. Reads the corpus through `services` at build time only, and reuses `apps/web`'s components (`@/*` points
+  there); in its build `next/link` is a plain `<a>` and Clerk's provider is `@clerk/react` (next.config.ts).
 
 Switching a technology (vector DB, embedding model, LLM, database) is a change inside its one package (`etl_db`,
 `db`, `search`, `ai`); its exports stay the same.

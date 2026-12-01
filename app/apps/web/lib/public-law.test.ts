@@ -13,6 +13,7 @@ import {
   sitePaths,
   slugOf,
   websiteLd,
+  yearPaths,
 } from "./public-law";
 
 describe("library slugs", () => {
@@ -167,9 +168,19 @@ describe("site name and auth pages in search (site-name)", () => {
   });
 
   it("keeps sign-in and sign-up out of the sitemap", () => {
-    const paths = sitePaths([{ kind: "acts", year: 1995 }]);
+    const paths = sitePaths();
     expect(paths).not.toContain("/sign-in");
     expect(paths).not.toContain("/sign-up");
     expect(paths).toContain("/");
+  });
+
+  it("lists each year a kind has a law in, and no future year", () => {
+    expect(
+      yearPaths([
+        { kind: "acts", year: 1995 },
+        { kind: "acts", year: 1995 },
+        { kind: "acts", year: 2102 },
+      ]),
+    ).toEqual(["/library/acts/1995"]);
   });
 });

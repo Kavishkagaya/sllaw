@@ -35,7 +35,8 @@ def headed_browser(cmd):
 DOWNLOADS = [
     r"\b(pip|pip3|uv\s+pip)\s+install\b",
     r"\buv\s+add\b",
-    r"\b(pnpm|npm|yarn)\s+(add|install)\s+(-\S+\s+)*[^-\s]",  # adding a package; plain `pnpm install` is fine
+    # any install but `--offline` (2026-12-01: a plain `pnpm install --prefer-offline` after a new package.json fetched 7)
+    r"\b(pnpm|npm|yarn)\s+(add|install|i)\b(?!.*--offline\b)",
     r"\bhuggingface-cli\s+download\b",
     r"\bhf\s+download\b",
     r"\bsnapshot_download\b",

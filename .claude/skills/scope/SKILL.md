@@ -30,7 +30,7 @@ agreed (the guard refuses code edits under `app/` and `etl/` without one).
 6. **Issue and branch:** `gh issue create` with the summary (title = brief title, body = goal, done-check,
    scenarios, out of scope, a link to the brief path); put the number in `issue` and a first `progress` line. For app
    work: `git checkout -b app/<slug> origin/main` here in the main checkout (no worktree, user 2026-11-11);
-   `pnpm install` if the lockfile changed. Then its database (ids in `.claude/agent-db.json`): Neon `create_branch` named `agent/<slug>` in project
+   `pnpm install --offline` if the lockfile changed (any other install asks: it may download, 2026-12-01). Then its database (ids in `.claude/agent-db.json`): Neon `create_branch` named `agent/<slug>` in project
    `sllaw-app` from main (name only: the free plan refuses compute settings, 2026-11-10); `get_connection_string` for that branch,
    database `app`, the same role as the main URL; copy `app/apps/web/.env.local` to `.env.main`
    (the production one, put back at merge) and write the branch URL as its `DATABASE_URL`, every other variable

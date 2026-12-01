@@ -2,8 +2,8 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { MenuIcon, XIcon } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import Link from "@/components/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 // The public header's menu on a phone (landing-motion): the links, Sign in and the theme behind one button, so the

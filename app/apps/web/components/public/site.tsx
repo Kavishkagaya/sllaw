@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Brand } from "@/components/brand";
+import Link from "@/components/link";
 import { HeaderAuth } from "@/components/public/header-auth";
 import { SiteMenu } from "@/components/public/site-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
