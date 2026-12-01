@@ -1,7 +1,7 @@
 {
   "title": "Piya Dasuna Foundation Act listed as 19/2102",
   "slug": "act-19-2012-rekey",
-  "status": "agreed",
+  "status": "merged",
   "branch": "main",
   "issue": null,
   "neon_branch": null,
@@ -18,6 +18,7 @@
     {"date": "2026-11-30", "note": "A rekey in etl/overrides.json (the listing is act:19/2012), not a reject: the file is the right Act, only its listed number is wrong. documents.gov.lk outranks lankalaw for Acts, so act:19/2012 keeps its file; publish deletes the gone key (downstream.py, 'gone')."}
   ],
   "progress": [
+    {"date": "2026-12-01", "note": "Published 2026-12-01 08:33 (by hand, after the publish-cleanup-format fix; Dagster had been down since 2026-11-20): act:19/2102 gone from kb.docs, kb.chunks, kb.links and Zilliz (20 vectors deleted); act:19/2012 kept with its documents.gov.lk source; hulft.app /library/act-19-2102 404. Semantic and security PASS on 30cab81; pushed to main. Not confirmed: the user's approval of the earlier hand deletion of the stale rows (done in another session)."},
     {"date": "2026-11-30", "note": "Rekey added to etl/overrides.json (the commit 'etl: rekey lankalaw's 19-2012_E.pdf'); etl.v2.test_v2 passes. Stale rows deleted in sllaw-etl in one transaction: docs act:19/2102 (cascades its chunks, mentions, links), documents act:19/2102 (listing 50734), 2 work items (build, links), 1 issue; act:19/2012 keeps its file. overrides.json copied to ampere (remote matched fc7cea9 first, md5 a199d5b8 after). d1 shows after the next publish (02:00 Colombo), which deletes the gone key from kb and its vectors. Not pushed: the release gate needs both validators."}
   ]
 }

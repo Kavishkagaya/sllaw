@@ -1,7 +1,7 @@
 {
   "title": "Publish's cleanup query fails on its own format string",
   "slug": "publish-cleanup-format",
-  "status": "agreed",
+  "status": "merged",
   "branch": "main",
   "issue": null,
   "neon_branch": null,
@@ -15,5 +15,7 @@
   "decisions": [
     {"date": "2026-12-01", "note": "User: go. Escape as %%I; publish and embed run by hand today (each --apply asks) instead of waiting for 02:00."}
   ],
-  "progress": []
+  "progress": [
+    {"date": "2026-12-01", "note": "Fix in 30cab81; the test fails on the old %I with psycopg2's ValueError and passes after. downstream.py and test_v2.py copied to ampere (it had af6f3fd's test_v2, no local edits; md5 5e973b35/9c8b01db after), test_v2 passes there. publish --apply then embed --apply run by hand in tmux pubman (user: go), 08:33-08:37 Colombo, log ~/sllaw/logs/v2_publish_manual_20261201.log: documents 12281, to_publish 66, to_delete 1 (act:19/2102), library 279 laws sent to hulft.app (all accepted); embed upserted 153, deleted 20. Semantic and security PASS on 30cab81; pushed to main."}
+  ]
 }
