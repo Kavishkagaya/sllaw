@@ -12,7 +12,7 @@ otherwise, because they change what the app sees (kb.*, the search index).
   embed     per chunk: same id and text hash in the index -> nothing; else embed (bge-m3). Ids gone -> deleted.
             Reads kb (what the app sees). Target: the live Zilliz collection `chunks` (Int64 id = vid(uuid), see below).
 """
-import hashlib, json, os, re, urllib.request
+import hashlib, json, os, re, subprocess
 
 import psycopg2
 
@@ -205,29 +205,30 @@ def library_keys(state, keys):
 
 
 def tell_library(state, keys):
-    """POST the release's laws to each site's /api/webhooks/library (public-law #99): their pages and the library's
-    lists are rebuilt on their next visit. LIBRARY_REVALIDATE_URLS (comma-separated; hulft.app only: staging is
-    for testing and refreshes with the weekly expiry, user 2026-11-30) and LIBRARY_REVALIDATE_SECRET; unset,
-    nothing is sent. A failed call is reported, never fatal: every page also expires within a week."""
-    urls = [u for u in os.environ.get("LIBRARY_REVALIDATE_URLS", "").split(",") if u.strip()]
-    secret = os.environ.get("LIBRARY_REVALIDATE_SECRET", "")
-    if not urls or not secret:
+    """Render the release's laws into the public library and upload what changed (library-cloudflare #106): runs
+    apps/library's render.sh (LIBRARY_RENDER, its path on ampere) with those laws; more than FULL_RENDER of them is a
+    full render (it also deletes the pages of laws that are gone). Unset, nothing runs. A failed render is reported,
+    never fatal: the release is in, and yesterday's pages stay up."""
+    script = os.environ.get("LIBRARY_RENDER", "")
+    if not script:
         return "not configured"
     try:
         laws = library_keys(state, keys)
-    except Exception as e:   # noqa: BLE001 (the release is in; pages expire within a week anyway)
+    except Exception as e:   # noqa: BLE001 (the release is in)
         return f"failed: {e}"
-    body = json.dumps({"keys": laws}).encode()
-    res = {}
-    for u in urls:
-        req = urllib.request.Request(u.strip(), data=body, method="POST", headers={
-            "authorization": f"Bearer {secret}", "content-type": "application/json"})
-        try:
-            with urllib.request.urlopen(req, timeout=60) as r:
-                res[u.strip()] = json.loads(r.read()).get("revalidated")
-        except Exception as e:   # noqa: BLE001 (reported in the run's output, the release stays in)
-            res[u.strip()] = f"failed: {e}"
-    return {"laws": len(laws), "sites": res}
+    if not laws:
+        return {"laws": 0}
+    arg = "" if len(laws) > FULL_RENDER else ",".join(laws)
+    try:
+        r = subprocess.run(["bash", script, arg], capture_output=True, text=True, timeout=4 * 3600)
+    except Exception as e:   # noqa: BLE001
+        return {"laws": len(laws), "render": f"failed: {e}"}
+    tail = (r.stdout + r.stderr).strip().splitlines()[-3:]
+    return {"laws": len(laws), "full": not arg, "render": "ok" if r.returncode == 0 else f"failed ({r.returncode})",
+            "log": tail}
+
+
+FULL_RENDER = 1500   # laws; past this a full render (~40 min) is about as quick as a list that long
 
 
 def db_mb(state):

@@ -428,16 +428,19 @@ class _Links(_Conn):
 
 
 assert _D.library_keys(_Links(), ["sc:x", "cap:101"]) == ["act:11/1995", "cap:101", "constitution"]
-import os
-_env = {k: os.environ.pop(k, None) for k in ("LIBRARY_REVALIDATE_URLS", "LIBRARY_REVALIDATE_SECRET")}
-assert _D.tell_library(_Links(), ["cap:101"]) == "not configured"   # unset: nothing is sent
-os.environ.update(LIBRARY_REVALIDATE_URLS="http://127.0.0.1:9/x", LIBRARY_REVALIDATE_SECRET="s")
-_r = _D.tell_library(_Links(), ["cap:101"])                          # a failed call is reported, never raised
-assert _r["laws"] == 3 and str(_r["sites"]["http://127.0.0.1:9/x"]).startswith("failed"), _r
-for _k, _v in _env.items():
-    os.environ.pop(_k, None)
-    if _v is not None: os.environ[_k] = _v
-print("ok library revalidation")
+import os, tempfile
+_env = os.environ.pop("LIBRARY_RENDER", None)
+assert _D.tell_library(_Links(), ["cap:101"]) == "not configured"   # unset: nothing runs
+with tempfile.TemporaryDirectory() as _d:                          # the render gets the laws, comma-separated
+    _sh = os.path.join(_d, "render.sh")
+    open(_sh, "w").write('echo "laws=$1"; exit 3\n')
+    os.environ["LIBRARY_RENDER"] = _sh
+    _r = _D.tell_library(_Links(), ["cap:101"])                      # a failed render is reported, never raised
+    assert _r["laws"] == 3 and not _r["full"] and _r["render"] == "failed (3)", _r
+    assert _r["log"] == ["laws=act:11/1995,cap:101,constitution"], _r
+os.environ.pop("LIBRARY_RENDER", None)
+if _env is not None: os.environ["LIBRARY_RENDER"] = _env
+print("ok library render")
 
 from etl.v2.stages import stable as _stable   # the site's order of a record's languages shifts (#85)
 _a = _stable({"listing": {"contents": [{"language": "TAMIL"}, {"language": "ENGLISH"}]}})

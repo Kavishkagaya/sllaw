@@ -483,6 +483,15 @@ unchanged. All 7,336 documents built in memory in 276 s (16 workers), 0 failed, 
   from R2 only the documents published after its last mark (`marks.at` of `embedded`); deletions come from kb's
   chunk ids. Kept: a builder code edit still recomputes every document (ampere CPU; nothing written when identical).
   `listings.last_seen` and `docs.fingerprint` are no longer kept current (no reader).
+- **The public library after publish (2026-12-01, library-cloudflare #106).** publish's last step (`tell_library`)
+  runs `apps/library/scripts/render.sh` on ampere (`LIBRARY_RENDER`, its path under `/var/tmp/e19309/app`) with the
+  laws the release replaced plus the laws its documents cite or amend (`library_keys`; a new judgment moves the
+  counts on the sections it cites). render.sh builds those laws' pages with every list and sitemap (Next static
+  export), uploads the files whose MD5 changed to R2 `hulft-library`, pings IndexNow for them, and deletes the build
+  output. Over 1,500 laws is a full render (~40 min at 18 workers, measured on 247 pages: 6.7 s). A failed render is
+  reported in the run, never fatal. It replaced the POST to hulft.app's revalidate webhook (Vercel ISR, retired: its
+  writes ran out on Hobby, docs/APP.md 2026-12-01). The app's code on ampere is a copy (`git archive` of app/), not
+  the stale checkout: refresh it after a change to apps/library.
 
 ## Fix loop (2026-11-07, gate runs 19-26), each change kept only when the gate showed no law error
 - **Gazettes, text layer (stage 3, `blocks.gazette_lines`):** lines rebuilt from docling's line cells (a line start

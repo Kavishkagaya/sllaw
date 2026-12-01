@@ -6,7 +6,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    include: ["packages/*/src/**/*.test.ts", "apps/web/lib/**/*.test.ts"],
+    include: ["packages/*/src/**/*.test.ts", "apps/web/lib/**/*.test.ts", "apps/library/**/*.test.ts"],
     environment: "node",
     passWithNoTests: true, // a package with no tests yet is not a failure
   },

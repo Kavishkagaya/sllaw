@@ -1,0 +1,18 @@
+// The library Worker (worker/index.ts, library-cloudflare #106). Deployed from ampere (scripts/deploy.sh) with the
+// assets of the build that rendered the pages in R2. The routes are the cutover (2026-12-02); workers.dev is off: it sits outside the zone's rate limit.
+{
+  "name": "hulft-library",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "hulft.app/library*", "zone_name": "hulft.app" },
+    { "pattern": "staging.hulft.app/library*", "zone_name": "hulft.app" }
+  ],
+  "assets": {
+    // out/_next copied to deploy/library/_next by scripts/deploy.sh, so a file is served at /library/_next/...
+    "directory": "./deploy",
+    "not_found_handling": "none"
+  },
+  "r2_buckets": [{ "binding": "PAGES", "bucket_name": "hulft-library" }]
+}
