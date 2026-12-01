@@ -136,6 +136,10 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
 - **A public page links a law's source only on a government site** (user, 2026-11-30): parliament.lk or
   documents.gov.lk, never lankalaw, commonlii or any other copy, whose address never appears in a page
   (`officialSource` in `apps/web/lib/public-law.ts`, tested).
+- **A page set is costed before crawlers get it** (2026-12-01, after ~92K ISR library pages plus sitemaps and IndexNow
+  used 268K ISR writes of Hobby's 200K in two days): before a sitemap, IndexNow ping or new public route goes out,
+  multiply its page count by the writes, invocations and CPU one render costs, and check that against the plan's
+  monthly limits (Vercel: team → Usage). If a full crawl doesn't fit, put that to the user first.
 - **Bytes never go through Vercel** (user, 2026-11-29: its bandwidth is billed): PDFs and other files reach the browser
   from R2 directly (a signed URL, or Cloudflare's CDN on a Cloudflare-managed name), never through a Vercel route,
   function or rewrite; Vercel serves only pages and API responses.

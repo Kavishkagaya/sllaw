@@ -1,0 +1,40 @@
+{
+  "title": "Library served from Cloudflare",
+  "slug": "library-cloudflare",
+  "status": "agreed",
+  "branch": "app/library-cloudflare",
+  "issue": 106,
+  "neon_branch": {"name": "agent/library-cloudflare", "id": "br-falling-block-b7k3h1wq"},
+  "goal": "Move the public library (/library/*, ~92K pages and its 4 sitemaps) fully off Vercel to Cloudflare, so crawlers cost nothing: pages rendered on ampere, kept in R2, served by a Worker on hulft.app/library* and staging.hulft.app/library*, with hulft.app proxied through Cloudflare so every other path passes through to Vercel unchanged. Nothing of the library stays on Vercel and Vercel does no ISR anywhere (user, 2026-12-01). Every URL and page stays the same so Google's index stays valid. Cause: Vercel Hobby ISR writes 268K of 200K, from crawlers on the library (docs/APP.md 2026-12-01).",
+  "for_whom": "A practising Sri Lankan lawyer who lands on a section from Google, and the crawlers that bring them there.",
+  "done_check": [
+    {"id": "d1", "check": "Same URLs, same pages: ~300 URLs sampled from the live sitemaps (sections, Constitution articles, slugs with encoded characters, law pages, year lists, the front page, the 4 sitemaps), fetched before the switch from today's site through the user's Chrome and after it from Cloudflare, each answer 200 directly (no redirect) and match on title, description, canonical, JSON-LD, breadcrumbs, h1 and text. An unknown /library path is a real 404."},
+    {"id": "d2", "check": "Signed out, a section shows its real counts over the blurred rows and the sign-up button, which returns to the same page; signed in, the real amendments and judgments load (corpus.sectionWork through hulft.app/api, on Vercel). The same on staging.hulft.app with Clerk's dev key, picked by host."},
+    {"id": "d3", "check": "One page view is one Worker request: the page's scripts and styles are Worker static assets (free, no Worker run) and library links don't prefetch, measured in the browser's network log. The route is fail-closed (over the free 100,000/day it answers Cloudflare's 1027, never Vercel), and the status that answer carries is recorded."},
+    {"id": "d4", "check": "The app works through the proxy: sign-in, a new sign-up syncs (Clerk's webhook gets through), an agent answer of over 2 minutes streams to the end (Cloudflare Free cuts at 125 s with no response), an upload works, SSL is Full (strict). Only hulft.app and staging.hulft.app are proxied; the clerk, accounts and DKIM records stay DNS only."},
+    {"id": "d5", "check": "Crawlers get in and copiers are slowed: Search Console's live URL test on 3 pages gets the full page; Cloudflare's one free rate-limit rule on /library (per IP, 10 s, verified bots skipped) limits a plain client fetching fast; Bot Fight Mode stays off."},
+    {"id": "d6", "check": "Vercel holds no library and no ISR: app/(public)/library and /api/webhooks/library are gone, a test fails on revalidate, unstable_cache, revalidateTag or \"use cache\" in apps/web, and /sitemap.xml no longer reads the library through a cache. Vercel's /library firewall rule is removed."},
+    {"id": "d7", "check": "The nightly publish re-renders and uploads only the laws it replaced plus the laws whose sections gained an amendment or a citing judgment, with their year lists, the front page and the sitemaps (an upload count in the log), and pings IndexNow for exactly those URLs. No export files are left on ampere after an upload."}
+  ],
+  "scenarios": [
+    {"id": "s1", "steps": "Signed out, open hulft.app/library/act-11-1995/32 from a Google result, then Next to section 33.", "expect": "The section's text and counts load from Cloudflare; Next opens section 33; the sign-up button comes back to section 32 after sign-up and shows the real amendments and judgments."},
+    {"id": "s2", "steps": "Signed in, ask Hulft a long question in a case chat (an agent turn of over 2 minutes).", "expect": "The answer streams to the end with its citations; nothing in the app behaves differently from before the proxy."},
+    {"id": "s3", "steps": "A nightly publish replaces one Act and adds a judgment citing a section of another.", "expect": "Next morning both laws' pages show the new text and counts; no other law's page was uploaded."}
+  ],
+  "out_of_scope": [
+    "Moving the app itself off Vercel.",
+    "Workers Paid ($5/month): only if the free daily limit is actually hit (user, 2026-12-01).",
+    "Any change to how the library pages look or what they show."
+  ],
+  "decisions": [
+    {"date": "2026-12-01", "note": "Same hostname, Worker route on a proxied hulft.app (option B): a subdomain would change every URL and restart SEO; path routing by Origin Rules is Enterprise-only (user agreed)."},
+    {"date": "2026-12-01", "note": "No library route kept on Vercel as fallback; Vercel does no ISR anywhere (user)."},
+    {"date": "2026-12-01", "note": "Free Workers plan; over the daily limit library pages fail closed until 00:00 UTC (user)."},
+    {"date": "2026-12-01", "note": "Staging serves the same Worker and bucket; the page picks the Clerk key by host (user)."},
+    {"date": "2026-12-01", "note": "Cutover order: the Worker route goes live and passes d1 before the Vercel deploy that deletes the library; turning the route off is the rollback until then. Cloudflare DNS, the route and the first full upload are production writes and ask the user."},
+    {"date": "2026-12-01", "note": "The full render reads kb rows per law (small rows, text from R2); its Neon egress is estimated before it runs (metered)."}
+  ],
+  "progress": [
+    {"date": "2026-12-01", "note": "Scoped with the user; issue #106; branch app/library-cloudflare off origin/main; Neon agent/library-cloudflare (br-falling-block-b7k3h1wq), .env.local points at it, production's kept as .env.main."}
+  ]
+}
