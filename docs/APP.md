@@ -258,7 +258,14 @@ in v1; an entity graph can be built later from the same per-file JSON.
   Nov 30, 85,751 pages discovered, /sitemap.xml read Nov 29 (7 then, 92 now); Indexing report "processing". Not on
   page one for "section 32 arbitration act sri lanka" (commonlii, slnarbcentre, srilankalaw.lk, lankalaw, desaram...)
   nor for "Water Resources Board Act sri lanka" (wrb.lk, climate-laws, lawlanka, paralegal.lk...), although cap-280 is
-  indexed: indexed is not ranked; older sites with links outrank a 2-day-old domain.
+  indexed: indexed is not ranked; older sites with links outrank a 2-day-old domain. **Competitor AI Pazz**
+  (aipazz.com, seen 2026-12-01, #9 for the Water Resources Board query): a Sri Lankan legal AI with a public "Law
+  Library" (/law-library/sri-lanka/...), pricing and a free trial. Each law page: a free AI-written summary ("verify
+  against the official text"), then locked Premium teasers (amendment history, linked cases, gazettes, original PDF)
+  whose sample rows are generic placeholders (the Water Resources Board Act page shows the 19th-21st Amendments,
+  Article 12/126 cases, Constitutional Council gazettes); JSON-LD Organization, WebSite, Legislation, FAQPage. Our
+  edge: real per-section amendments, judgments and gazettes, free. Their edge: a plain-language summary per law
+  (deferred until a lawyer can verify them). Not checked: their search answers, prices, coverage numbers.
 - **Production and staging (prod-infra #86, 2026-11-29):** production is hulft.app (bought in Vercel, $9.99 first year,
   $15 renewal): Neon hulft-prod (Singapore, free), R2 hulft-files (APAC, CORS PUT from https://hulft.app only; token
   `hulft-prod: R2 hulft-files`, and `hulft-prod: Workers AI` for embeddings), Zilliz `files_prod`, Clerk production
