@@ -1,7 +1,7 @@
 {
   "title": "Site name in Google, sign-in pages out of results",
   "slug": "site-name",
-  "status": "agreed",
+  "status": "merged",
   "branch": "app/site-name",
   "issue": 104,
   "neon_branch": false,
@@ -29,6 +29,7 @@
   ],
   "progress": [
     {"date": "2026-12-01", "note": "Scoped with the user in one round (diagnosis of the Google results, then the fallback name); agreed; issue #104."},
-    {"date": "2026-12-01", "note": "Built: websiteLd() in lib/public-law.ts (WebSite, name Hulft, alternateName Hulft Law, url https://hulft.app/) rendered by the home page through JsonLd; (auth)/layout.tsx metadata robots {index:false, follow:true}; sitePaths() no longer lists /sign-in and /sign-up; 2 unit tests (185 pass). Walk on local dev (curl of each page): / carries the WebSite block; /sign-in, /sign-up and /sign-in/factor-one have 'noindex, follow'; /, /pricing, /coverage, /privacy, /terms, /library and /library/act-11-1995/32 have no robots tag; /sitemap.xml 90 entries, none sign-in or sign-up; robots.txt disallows only /api/. Sign-in through the form in a fresh headed browser (test account: email, password, the new-device code) landed on /dashboard. d1: Google's Rich Results Test (code input) on the home markup said 'No items detected' (WebSite is no rich result), so d1 was reopened with the user and now names validator.schema.org, which read WebSite name Hulft, alternateName Hulft Law, url https://hulft.app/ with 0 errors and 0 warnings (screenshot scratchpad/val-website.png). Next: /validate."}
+    {"date": "2026-12-01", "note": "Built: websiteLd() in lib/public-law.ts (WebSite, name Hulft, alternateName Hulft Law, url https://hulft.app/) rendered by the home page through JsonLd; (auth)/layout.tsx metadata robots {index:false, follow:true}; sitePaths() no longer lists /sign-in and /sign-up; 2 unit tests (185 pass). Walk on local dev (curl of each page): / carries the WebSite block; /sign-in, /sign-up and /sign-in/factor-one have 'noindex, follow'; /, /pricing, /coverage, /privacy, /terms, /library and /library/act-11-1995/32 have no robots tag; /sitemap.xml 90 entries, none sign-in or sign-up; robots.txt disallows only /api/. Sign-in through the form in a fresh headed browser (test account: email, password, the new-device code) landed on /dashboard. d1: Google's Rich Results Test (code input) on the home markup said 'No items detected' (WebSite is no rich result), so d1 was reopened with the user and now names validator.schema.org, which read WebSite name Hulft, alternateName Hulft Law, url https://hulft.app/ with 0 errors and 0 warnings (screenshot scratchpad/val-website.png). Next: /validate."},
+    {"date": "2026-12-01", "note": "Security PASS (no findings) and semantic PASS on e343045 (semantic was blocked once: the saved browser state did not carry the Clerk session into a new session; it finished in the builder's signed-in browser; sign-in screenshot scratchpad/signin-dashboard.png). PR #105 rebase-merged. Release started on the user's word. After release: request indexing of https://hulft.app/ and /sign-in in Search Console (s2)."}
   ]
 }
