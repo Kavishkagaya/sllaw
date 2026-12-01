@@ -51,6 +51,9 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
   package download anywhere without the user's yes**, saying size and time (2026-10-09). *Guarded (asks).*
 - **Shared hosts store nothing:** stream R2 → memory → R2/Neon, pipe probe scripts over ssh, delete temp files
   (2026-10-05). `/var/tmp/e19309` holds only infrastructure (venvs, models, Dagster home).
+- **Every job on a department host runs in tmux** (user, 2026-12-01, after builds were started with `nohup`/`setsid`
+  and a pexpect session that hung): `tmux new -d -s <name> '<command> 2>&1 | tee /tmp/<name>.log'`, then read the
+  log or `tmux capture-pane`; never a long command inside the ssh session itself.
 - **GPU work takes the freest card**, checked with `nvidia-smi` at start, never hard-coded (2026-10-06).
 - **Neon egress is metered** (quota hit 2026-10-10): never bulk-read doc or chunk text out of Neon (text is in R2
   anyway); joins stay inside the database; small rows only. ETL inspection never touches the app's database
