@@ -266,6 +266,29 @@ in v1; an entity graph can be built later from the same per-file JSON.
   Article 12/126 cases, Constitutional Council gazettes); JSON-LD Organization, WebSite, Legislation, FAQPage. Our
   edge: real per-section amendments, judgments and gazettes, free. Their edge: a plain-language summary per law
   (deferred until a lawyer can verify them). Not checked: their search answers, prices, coverage numbers.
+  **SEO audit (2026-12-01, code read):** done: robots, 4 library sitemaps + IndexNow, Legislation and breadcrumb
+  JSON-LD, number and year in titles, section canonicals, prev/next links, site name. Gaps: section text is plain
+  (none of kb.links' 127,708 resolved cross-references is a link; 33,522 are same-law); no Open Graph or Twitter
+  tags and no `metadataBase` anywhere (WhatsApp shares get no card); canonical only on section pages, not law or
+  listing pages; amendments and citing judgments, the only content the copies on commonlii/lankalaw lack, are
+  blurred, so Google sees the same text as theirs. Google's URL Inspection help (support.google.com/webmasters/answer/9012289,
+  read 2026-12-01): a valid live test "only confirms if Google-InspectionTool can access your page"; indexing also
+  needs the page not to be "a duplicate of another indexed page" and "high enough quality". Not checked: Core Web Vitals (PageSpeed API anonymous quota was
+  exhausted), backlinks.
+  **Vercel Hobby limit hit (2026-12-01, Usage page, Nov 1 - Dec 1):** ISR Writes 268K (Hobby includes 200K/month;
+  pricing docs), ISR Reads only 31K, Function Invocations 506K (of 1M), Fluid Active CPU 3h 12m (of 4h), Fast Origin
+  Transfer 3.18 GB (of 10), Fast Data Transfer 2.78 GB (of 100). Cause: ~92K ISR library pages, each written on first
+  visit (several writes a page: HTML, RSC, segments), all handed to crawlers at once (4 sitemaps, IndexNow) within
+  two days; writes outnumber reads ~9:1, so nearly every write was a crawler's first visit. On Hobby a used-up
+  limit pauses until 30 days pass and doesn't resume by itself (vercel.com/docs/plans/hobby). Observability
+  queries and logs older than 30-60 min need Pro; the Usage page (team → Usage) is the only breakdown.
+  **Serving /library from Cloudflare (docs read 2026-12-01):** Origin Rules' DNS/Host overrides are Enterprise-only
+  (Free: port override only), so on Free a path goes elsewhere only through a Worker route, which needs hulft.app
+  proxied (orange); today every hulft.app record is DNS only. Workers Free: 100,000 requests/day (UTC), 10 ms CPU,
+  3 MB; Paid $5/month: 10M requests, 30M CPU-ms. Static assets: requests free and unlimited, but 20,000 files per
+  Worker on Free (100,000 Paid). Vercel discourages proxying it (Bot Protection degraded; use SSL Full (strict),
+  keep /.well-known/acme-challenge open; Cloudflare is a Verified Proxy Lite, CF-Connecting-IP). The section page's
+  client part (counts, sign-in check, corpus.sectionWork) calls Clerk and /api/trpc on the same origin.
 - **Production and staging (prod-infra #86, 2026-11-29):** production is hulft.app (bought in Vercel, $9.99 first year,
   $15 renewal): Neon hulft-prod (Singapore, free), R2 hulft-files (APAC, CORS PUT from https://hulft.app only; token
   `hulft-prod: R2 hulft-files`, and `hulft-prod: Workers AI` for embeddings), Zilliz `files_prod`, Clerk production
