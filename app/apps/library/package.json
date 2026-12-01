@@ -9,6 +9,7 @@
   "dependencies": {
     "@clerk/nextjs": "7.9.17",
     "@sllaw/services": "workspace:*",
+    "@sllaw/storage": "workspace:*",
     "@sllaw/web": "workspace:*",
     "@tailwindcss/postcss": "4.3.3",
     "@tanstack/react-query": "5.104.4",

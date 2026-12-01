@@ -29,6 +29,9 @@ importers:
       '@sllaw/services':
         specifier: workspace:*
         version: link:../../packages/services
+      '@sllaw/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
       '@sllaw/web':
         specifier: workspace:*
         version: link:../web
