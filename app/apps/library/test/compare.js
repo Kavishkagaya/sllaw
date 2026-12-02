@@ -34,7 +34,8 @@
     "links",
   ];
   const diffs = [];
-  const q = [...B.pages];
+  // window.__from / window.__to: only that slice of the baseline's pages (a slice of ~70 finishes inside the browser tool's wait)
+  const q = B.pages.slice(window.__from ?? 0, window.__to ?? B.pages.length);
   const one = async (b) => {
     const r = await fetch(b.url, { redirect: "manual" });
     const d = new DOMParser().parseFromString(await r.text(), "text/html");
@@ -74,7 +75,7 @@
   );
   const sitemaps = {};
   for (const [p, s] of Object.entries(B.sitemaps)) {
-    if (!p.startsWith("/library/")) continue;
+    if (!p.startsWith("/library/") || (window.__from ?? 0) > 0) continue;
     const r = await fetch(p, { redirect: "manual" });
     const locs = [...(await r.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) =>
       m[1].replace("https://hulft.app", ""),
