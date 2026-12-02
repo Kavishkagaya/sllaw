@@ -289,6 +289,20 @@ in v1; an entity graph can be built later from the same per-file JSON.
   Worker on Free (100,000 Paid). Vercel discourages proxying it (Bot Protection degraded; use SSL Full (strict),
   keep /.well-known/acme-challenge open; Cloudflare is a Verified Proxy Lite, CF-Connecting-IP). The section page's
   client part (counts, sign-in check, corpus.sectionWork) calls Clerk and /api/trpc on the same origin.
+  **Cutover (library-cloudflare #106, 2026-12-02):** `hulft-library` Worker (apps/library/worker) on routes
+  `hulft.app/library*` and `staging.hulft.app/library*` (fail closed); pages in R2 `hulft-library` (private, 85,927
+  files, 2.89 GB), `/library/_next/**` as the Worker's static assets (37 files). Cloudflare: SSL Full (strict), rate
+  limit rule "Rate limit /library" (20 per 10 s per IP, verified bots skipped, Block 10 s; Free's only window),
+  Bot Fight Mode off, hulft.app and staging Proxied. **Found: Vercel Bot Protection fails behind a proxy** (a first-time
+  visitor got "Vercel Security Checkpoint: Failed to verify your browser, Code 21" from `/pricing`; a `fetch` gets 429
+  with `x-vercel-mitigated: challenge`; returning visitors with the cookie passed, so a signed-in tab hid it). Set to
+  `log` (`vercel firewall rules update bot-protection --action log`, then `vercel firewall publish`): the page loads
+  for a fresh browser. The CLI cannot see paths beyond that; Hobby has no bypass rules. Local Postgres on ampere holds
+  no kb (only the gate's v1 tables); a one-off copy of kb (141.3 MB from Neon, 12,281 docs, 281,646 chunks, 186,566
+  links, ~40 s) fed the first full render, with `pg` and a localhost client patched into ampere's app copy only.
+  Render 85,932 pages in ~10 min (8 workers); upload 85,927 files in 616 s (96 at a time, R2 PUTs ~0.1-0.7 s from
+  ampere). A full render's sitemaps list laws in the local collation's order (same URL sets as live, sorted hashes
+  equal); renders that read Neon keep the old order.
 - **Production and staging (prod-infra #86, 2026-11-29):** production is hulft.app (bought in Vercel, $9.99 first year,
   $15 renewal): Neon hulft-prod (Singapore, free), R2 hulft-files (APAC, CORS PUT from https://hulft.app only; token
   `hulft-prod: R2 hulft-files`, and `hulft-prod: Workers AI` for embeddings), Zilliz `files_prod`, Clerk production

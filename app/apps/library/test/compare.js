@@ -62,9 +62,14 @@
     for (const f of FIELDS)
       if (JSON.stringify(now[f]) !== JSON.stringify(b[f])) diffs.push({ url: b.url, field: f, was: b[f], now: now[f] });
   };
+  // paced for hulft.app's rate limit (20 requests per 10 s per IP): window.__conc workers, window.__delay ms apart
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await Promise.all(
-    Array.from({ length: 6 }, async () => {
-      while (q.length) await one(q.shift());
+    Array.from({ length: window.__conc ?? 6 }, async () => {
+      while (q.length) {
+        await one(q.shift());
+        if (window.__delay) await sleep(window.__delay);
+      }
     }),
   );
   const sitemaps = {};
