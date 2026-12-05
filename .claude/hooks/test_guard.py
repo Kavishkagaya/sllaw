@@ -25,6 +25,10 @@ CASES = [
     ("agent-browser --headed open http://localhost:3000", None),
     ("agent-browser --cdp 9222 open https://www.linkedin.com/messaging/", None),
     ("agent-browser snapshot", None),
+    ("agent-browser --session mine snapshot -i | grep textbox", "deny"),
+    ("A=\"agent-browser --session mine\"; $A snapshot -i | head", "deny"),
+    ("A=\"agent-browser --session mine\"; $A snapshot -i | python3 ~/sllaw/.claude/hooks/mask.py | grep ref", None),
+    ("A=\"agent-browser --session mine\"; $A snapshot -i | python3 .claude/hooks/mask.py; $A snapshot -i", "deny"),
     ("vercel rollback", "ask"),
     ("gh workflow run release --ref main", "ask"),
     ("gh workflow run release.yml", "ask"),
@@ -223,6 +227,43 @@ with tempfile.TemporaryDirectory() as d:
         if got != want:
             bad += 1
             print(f"FAIL gate {name}: got {got}, want {want}")
+
+    # wrangler (cloudflare-move d8): staging passes, production asks, an unvalidated production deploy is refused
+    g("checkout", "-q", "--detach", sha)
+    for name, cmd, want in [
+            ("staging deploy", "pnpm exec wrangler deploy --env staging", None),
+            ("staging secrets", "npx wrangler secret bulk s.json -e staging", None),
+            ("dry run", "wrangler deploy --dry-run --env production", None),
+            ("build only", "NODE_ENV=production pnpm exec opennextjs-cloudflare build", None),
+            ("reads", "wrangler deployments status && wrangler versions list && wrangler secret list && wrangler tail", None),
+            ("quoted words", "git commit -m 'guard: wrangler deploy asks'", None),
+            ("validated deploy asks", "pnpm exec wrangler deploy --env production", "ask"),
+            ("validated library deploy asks", "cd app/apps/library && npx wrangler deploy", "ask"),
+            ("secret put asks", "wrangler secret put CLERK_SECRET_KEY --env production", "ask"),
+            ("secret without env asks", "echo x | bunx wrangler secret put X", "ask"),
+            ("rollback asks", "wrangler rollback", "ask"),
+            ("delete asks", "pnpm --filter @sllaw/web exec wrangler delete", "ask"),
+            ("staging with another name asks", "wrangler secret put X --env staging --name hulft-app", "ask"),
+            ("second command in a chain", "wrangler deploy --env staging && wrangler secret delete X", "ask"),
+            ("versions deploy asks", "wrangler versions deploy --env production", "ask"),
+            ("route change asks", "wrangler triggers deploy --env production", "ask"),
+            ("staging with a route asks", "wrangler deploy --env staging --route 'hulft.app/*'", "ask"),
+            ("staging with another config asks", "wrangler deploy --env staging -c ../other.jsonc", "ask"),
+            ("staging with a var asks", "wrangler deploy --env staging --var APP_ENV:production", "ask"),
+            ("sh -c", "bash -c 'wrangler secret put X'", "ask")]:
+        n += 1
+        got = gate(cmd)
+        if got != want:
+            bad += 1
+            print(f"FAIL wrangler {name}: got {got}, want {want}")
+    g("checkout", "-q", "--detach", unvalidated)
+    for name, cmd in [("unvalidated deploy", "wrangler deploy --env production"),
+                      ("unvalidated opennext deploy", "pnpm exec opennextjs-cloudflare deploy")]:
+        n += 1
+        got = gate(cmd)
+        if got != "deny":
+            bad += 1
+            print(f"FAIL wrangler {name}: got {got}, want deny")
 
 # scope rules: brief lifecycle and the code-edit gate
 import json  # noqa: E402
