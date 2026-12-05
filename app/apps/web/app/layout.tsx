@@ -14,6 +14,15 @@ export const metadata = {
   title: { default: "Hulft · Your AI colleague for Sri Lankan law", template: "%s · Hulft" },
   description: "Hulft answers from the Constitution and Acts of Sri Lanka as they stand, cited to the section.",
   applicationName: "Hulft",
+  // from public/, not app/'s icon files: those get a ?hash that moves with the build, and Google asks for a fixed URL
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
+      { url: "/icon.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon.svg", sizes: "any", type: "image/svg+xml" },
+    ],
+    apple: { url: "/apple-icon.png", sizes: "180x180", type: "image/png" },
+  },
 };
 
 // Clerk's forms take the theme's CSS variables, so they follow light and dark with the rest of the app.

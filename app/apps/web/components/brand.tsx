@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 // Hulft, after Hulftsdorp, the courts' district in Aluthkade, Colombo. The mark is a gabled H: its two stems are a
 // courthouse's columns, cut so their tops make the roof and the gap between them its door, and the crossbar is a balance
 // beam on a pivot, the scales of justice held between the columns. In oxblood (the theme's primary, so it lightens in
-// dark). app/icon.svg is the same H, white on an oxblood tile.
+// dark). public/icon.svg is the same H, white on an oxblood tile.
 export const BRAND_NAME = "Hulft";
 
 /** The mark's shapes (columns, beam, pivot), for an <svg viewBox="0 0 96 96">: filled in the mark, outlined in the drawings. */
