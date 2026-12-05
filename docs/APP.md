@@ -255,7 +255,10 @@ in v1; an entity graph can be built later from the same per-file JSON.
   curl gets 429 challenge. Indexing was requested for that page. **Google on 2026-12-01** (two days after launch):
   `site:hulft.app` about 10,600 results (laws and sections; some still under their old titles, e.g. "(Chapter 209
   (1956 ed.))"); Search Console Performance 0 impressions, 0 clicks (data only to Nov 29); Sitemaps: library 0-3 read
-  Nov 30, 85,751 pages discovered, /sitemap.xml read Nov 29 (7 then, 92 now); Indexing report "processing". Not on
+  Nov 30, 85,751 pages discovered, /sitemap.xml read Nov 29 (7 then, 92 now); Indexing report "processing".
+  The 24-hour view (Nov 30 18:30 to Dec 1 ~17:00) already has data: 3 clicks, 120 impressions, CTR 2.5%, average
+  position 20.4, 122 pages seen, all /library; clicks on cap-25/454, act-12-1963 and act-30-1956/1 (positions 3-6).
+  Only 6 queries are shown (the rest are anonymised), e.g. "art 129 rpc" #4, "341 penal code" #7, "article 27" #58. Not on
   page one for "section 32 arbitration act sri lanka" (commonlii, slnarbcentre, srilankalaw.lk, lankalaw, desaram...)
   nor for "Water Resources Board Act sri lanka" (wrb.lk, climate-laws, lawlanka, paralegal.lk...), although cap-280 is
   indexed: indexed is not ranked; older sites with links outrank a 2-day-old domain. **Competitor AI Pazz**
@@ -275,6 +278,24 @@ in v1; an entity graph can be built later from the same per-file JSON.
   read 2026-12-01): a valid live test "only confirms if Google-InspectionTool can access your page"; indexing also
   needs the page not to be "a duplicate of another indexed page" and "high enough quality". Not checked: Core Web Vitals (PageSpeed API anonymous quota was
   exhausted), backlinks.
+  **Search Console 2026-12-03** (Vercel paused that day): 24-hour view 2 clicks, 556-582 impressions (it moved during
+  the check), position 18-22, 59 queries (act names with numbers, section numbers); daily view ends Nov 30 (3 clicks,
+  102 impressions). All 5 sitemaps "Success" (library 85,916 pages, read Dec 2; /sitemap.xml 90, read Dec 1). Page
+  indexing still "processing". Message of Dec 3, new not-indexed reasons: noindex, duplicate without user-selected
+  canonical, redirect, 404 (affected URLs not seen). curl: /, /sitemap.xml, /robots.txt answer 402; /library, a law
+  page and a library sitemap 200 (Cloudflare Worker). Also 402: /favicon.ico, /icon.png, /icon.svg and the IndexNow
+  key file (so a nightly ping's key check can fail; no ping response was checked). Google's docs: indexed URLs that
+  answer 4xx are removed from the index, and a 4xx robots.txt (not 429) counts as none, so /library stays crawlable
+  (developers.google.com/crawling/docs/troubleshooting/http-status-codes,
+  developers.google.com/search/blog/2023/02/dont-404-my-yum).
+  **Dashboard "deploy from GitHub" for the whole repo, checked 2026-12-05 (not deployed):** the form's defaults (project
+  sllaw, no build command, `npx wrangler deploy`) don't work: no wrangler config at the root, `main` has only
+  `apps/web` (the library Worker is on its branch), and without a config wrangler auto-configures and opens a PR,
+  failing on several frameworks. The web app has no Workers adapter; `workflow` (file pipelines) runs on Vercel's
+  queue; Next 16 `proxy.ts` is Node only and OpenNext lists Node middleware as not supported (`middleware.ts` on edge
+  is the likely way round, untested). Free plan: 10 ms CPU and 50 subrequests a request, 100K requests a day shared by
+  the account's Workers (developers.cloudflare.com/workers/platform/limits). Not checked: bundle, vinext, Workflow on
+  Cloudflare. Auto deploy on push would also skip the release gate.
   **Vercel Hobby limit hit (2026-12-01, Usage page, Nov 1 - Dec 1):** ISR Writes 268K (Hobby includes 200K/month;
   pricing docs), ISR Reads only 31K, Function Invocations 506K (of 1M), Fluid Active CPU 3h 12m (of 4h), Fast Origin
   Transfer 3.18 GB (of 10), Fast Data Transfer 2.78 GB (of 100). Cause: ~92K ISR library pages, each written on first
@@ -641,6 +662,60 @@ in v1; an entity graph can be built later from the same per-file JSON.
   month calendar.
 - **Drafting:** later. v1 documents are markdown.
 - **Users:** reach lawyers once a working base exists.
+
+## Moving the whole app to Cloudflare (spike #108, 2026-12-05): GO, 4-5 days
+
+Brief `docs/features/cloudflare-spike.json`; code on branch `app/cloudflare-spike` (never merged). Throwaway deploy
+on workers.dev with dev data on **Workers Paid** ($5/month, bought that day), removed the same day.
+
+**Measured** (OpenNext `@opennextjs/cloudflare` 1.20.20, wrangler 4.171.0)
+- **Size:** 32,953 KiB uncompressed (7,461 gzip) of 64 MiB, the limit on both plans; startup 460-606 ms of 1 s.
+  Without the Workflow SDK 30,201 KiB. The files Worker: 4,944 KiB, 136 ms.
+- **Builds unchanged**, `proxy.ts` included (OpenNext: Node middleware experimental, not officially maintained).
+  Sign-out redirect, sign-in and database reads work.
+- **Free plan is not enough:** a research answer fails `Too many subrequests` (50 a request). On Paid, with
+  `limits: {cpu_ms, subrequests: 10000}`: 8 searches, 34 provisions, 23 citations, 44 s, 1,507 ms CPU. Answers longer
+  than 44 s (ours reach ~129 s) were not tried.
+- **Stopped answer was lost; fixed on the branch:** the save asked for `waitUntil` only inside `onFinish`, after the
+  client had gone. Fix: `consumeSseStream: consumeStream` (https://ai-sdk.dev/docs/troubleshooting/stream-abort-handling)
+  plus a `waitUntil` taken when the request starts (which change does it was not separated; that promise must also
+  resolve on error paths before it can merge). Reference: Node saves a stopped answer and model calls stop in 2 s.
+- **Files:** Cloudflare Workflows in their own Worker (`apps/web/spike-files`), `runStep` unchanged; the app starts a
+  run by `fetch` with a shared secret and `fileEvents` polls the row every 2 s (UI unchanged). 20.5 MB / 200 pages,
+  48.6 MB / 50 pages, two 48.6 MB at once and a one-page scan (OCR) all ended done, first attempt; Workflow run CPU
+  268-799 ms. The big files were mostly random image data that text extraction never decodes: this shows a ~46 MB
+  buffer plus a text pass fits 128 MB, not that every 50 MB PDF does. Not tried: multi-page scan, a failing step's
+  retries, retry / delete from the UI.
+- **CPU per request** (light test traffic, many cold starts): page mean 143 ms (median 20, p90 481, n=373); tRPC call
+  mean 290 ms (median 336, n=27); `file.events` stream ~40 ms for 30 s open (n=3).
+- **Cost:** Paid includes 10M requests and 30M CPU-ms a month, then $0.30 per M and $0.02 per M CPU-ms
+  (https://developers.cloudflare.com/workers/platform/pricing/); Workflows 500,000 steps (3 a file). Example inside the
+  included CPU: 100K pages + 30K tRPC calls + 4K research answers = ~29M CPU-ms. The `/library` Worker shares the
+  quota. Model spend for the spike: $0.054.
+
+**What the move still needs** (estimate, not measured)
+1. Files for real: the Workflow Worker with tests, error and retry paths, timeouts, delete while busy (1 day).
+2. App: keep OpenNext config; the stop-save fix; secrets with `wrangler secret` (the spike's build bundled
+   `.env.local` into the Worker); drop the Vercel-only parts (`maxDuration`, `vercel.json`, `VERCEL_ENV` in
+   `search/src/files.ts`, the Workflow SDK) (1 day).
+3. Release, staging, previews (below) and DNS (1.5-2 days).
+4. Check what the spike did not: Clerk webhook and a fresh sign-up on workerd, Clerk production keys, a long answer,
+   routes next to `hulft-library` on hulft.app; validation and cutover (0.5-1 day).
+
+**Release mapping (from the docs, nothing built)**
+- Staging and production: wrangler environments (`--env staging` / `production`, separate Workers with their own
+  secrets and routes; https://developers.cloudflare.com/workers/wrangler/environments/). `NEXT_PUBLIC_*` values are
+  built in, so each needs its own build.
+- `staging` workflow: migrate, build, `wrangler deploy --env staging`. `release` workflow: migrate hulft-prod, build,
+  `wrangler versions upload` then `wrangler versions deploy`; the `production` approval gate stays on GitHub.
+- Previews: `wrangler versions upload` gives a public Version URL, with that Worker's resources, not isolated per
+  branch (https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/).
+- The files Worker deploys beside the app and shares the secret that starts runs.
+
+**Running it again:** build `opennextjs-cloudflare build`; deploy `env -u CLOUDFLARE_API_TOKEN -u CF_ACCOUNT_ID
+OPEN_NEXT_DEPLOY=true CLOUDFLARE_ACCOUNT_ID=<id> wrangler deploy --env-file /dev/null` (else the app's narrow token
+from `.env.local` is used and refused); `enable_request_signal` is already on by compatibility date; OpenNext's page
+still gives the removed 3/10 MiB limits. The 2026-12-01 note below (3 MB, Node middleware unsupported) is stale.
 
 ## Not decided
 

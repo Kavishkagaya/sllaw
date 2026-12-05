@@ -47,8 +47,9 @@ agent's private memory, never here.
 
 Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.py` refuses it or asks first.
 
-- **No downloads to this machine**, not even samples (2026-10-04); heavy work runs on ampere. **No model, weights or
-  package download anywhere without the user's yes**, saying size and time (2026-10-09). *Guarded (asks).*
+- **Downloads and app builds may run on this machine** (user, 2026-12-05: no longer on a metered connection; lifts
+  the 2026-10-04 ban); GPU and corpus work still runs on ampere. **No model, weights or package download anywhere
+  without the user's yes**, saying size and time (2026-10-09). *Guarded (asks).*
 - **Shared hosts store nothing:** stream R2 → memory → R2/Neon, pipe probe scripts over ssh, delete temp files
   (2026-10-05). `/var/tmp/e19309` holds only infrastructure (venvs, models, Dagster home).
 - **Every job on a department host runs in tmux** (user, 2026-12-01, after builds were started with `nohup`/`setsid`
@@ -88,6 +89,14 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
   changes to GitHub environments, secrets or variables ask. A local `vercel promote` or hulft-prod migration is the
   by-hand fallback (asks; promote needs origin/main's code validated). Vercel's production branch is `production`,
   which nobody pushes to. *Guarded.*
+- **Local dev runs on Bun's runtime** (user, 2026-12-05): apps/web's `dev` script is `bun --bun next dev --webpack`,
+  so `pnpm dev` runs it (on branch app/cloudflare-spike only until a small change takes it to main). `--webpack` is
+  needed: under Turbopack on Bun every signed-in page fails (`Cannot find module '@vercel/oidc-<hash>'`). It reports `0
+  workflows`, so file processing is expected to be off locally (not tested). Production (Vercel) runs Node, Cloudflare
+  runs workerd: Bun matches neither. Packages are still installed with pnpm (one lockfile): never `bun install`.
+- **A refusal is never worked around** (2026-12-05, after the agent tried to give `.env.local` a dummy database URL
+  to get past the database guard): when a guard or a permission check refuses, do what its message says or stop and
+  tell the user; never change a file or setting so that the check stops seeing the problem.
 - **Browser tests run headed** (`agent-browser --headed`); the user watches (2026-10-27). *Guarded.* **Look after every
   action** (user, 2026-12-01, after a scripted loop clicked a button that did nothing, then hit a sign-in dialog, and
   waited out its timers both times): one action per step, then a targeted eval or screenshot of what the page shows
@@ -163,7 +172,8 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
   (`etl/v2/backfill.py`), never into a spider, the fetch rank or the downloader, so the nightly run knows only the
   real sites.
 - **Prices and vendor facts come from the docs or the web, never memory** (user, 2026-11-16, after OCR prices were
-  quoted wrong): read what `docs/` already records (OCR: `docs/APP.md`), check anything older on the web, cite sources.
+  quoted wrong; a limit is read on the vendor's own page, not a third party's, 2026-12-05, after OpenNext's page gave
+  a removed Cloudflare size limit): read what `docs/` already records (OCR: `docs/APP.md`), check anything older on the web, cite sources.
   Same for where a setting lives in a vendor's dashboard (user, 2026-11-29, after six guessed Clerk URLs 404'd): follow
   the dashboard's own links or the vendor's docs, never try URLs.
 - **Never repeat an investigation:** read `docs/SOURCES.md` before probing a site, `docs/PIPELINE_V2.md` before

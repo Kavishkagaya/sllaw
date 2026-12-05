@@ -1,0 +1,46 @@
+{
+  "title": "Spike: can the whole app run on Cloudflare?",
+  "slug": "cloudflare-spike",
+  "status": "agreed",
+  "branch": "app/cloudflare-spike",
+  "issue": 108,
+  "neon_branch": null,
+  "goal": "A sample deploy of the app on Cloudflare that checks the issues in moving off Vercel (user, 2026-12-05).",
+  "for_whom": "The user, deciding whether to move the app to Cloudflare ($5/month) instead of Vercel Pro ($20/month).",
+  "done_check": [
+    {"id": "d1", "check": "The app builds with the OpenNext Cloudflare adapter and `wrangler deploy --dry-run` reports its uncompressed size against the 64 MiB limit (both plans); the deploy passes the 1 s startup limit."},
+    {"id": "d2", "check": "On a workers.dev URL a signed-out app page goes to sign-in, the test user signs in and lands on Home, and / loads."},
+    {"id": "d3", "check": "One long chat answer streams to the end and is saved with its citations line; a second, stopped after about 5 s, keeps its partial answer."},
+    {"id": "d4", "check": "A large text PDF and a 1-page scan go through extract, categorize and index on Cloudflare Workflows, progress shown by polling; `wrangler tail` shows each invocation's outcome and CPU time, or the failure (exceededMemory / exceededCpu) is recorded."},
+    {"id": "d5", "check": "CPU time of a page load, a tRPC call and a chat answer is recorded and turned into a monthly figure against Paid's included 10M requests and 30M CPU-ms."},
+    {"id": "d6", "check": "docs/APP.md has each number, a go or no-go, a days estimate, and what release, staging and previews would become; the Worker, Workflow, secrets, database branch and any CORS origin added are removed."}
+  ],
+  "scenarios": [
+    {"id": "s1", "steps": "Open the workers.dev URL signed out, sign in, ask a long question about the law, then ask another and stop it after a few seconds, reload.", "expect": "Both answers are there after reload, the first complete with citations."},
+    {"id": "s2", "steps": "Add a large PDF and a one-page scan to a case.", "expect": "Each shows its progress and ends read and categorized, or the limit that stopped it is recorded."}
+  ],
+  "out_of_scope": [
+    "hulft.app, staging.hulft.app and the hulft-library Worker",
+    "Rewriting the release workflow, staging or previews",
+    "Merging the spike's code: only the findings in docs reach main",
+    "Production data"
+  ],
+  "decisions": [
+    {"date": "2026-12-05", "note": "A throwaway spike on a workers.dev URL with test data (user)."},
+    {"date": "2026-12-05", "note": "File pipeline on Cloudflare Workflows, not a community adapter for the Workflow SDK (user)."},
+    {"date": "2026-12-05", "note": "Model and OCR spend about $0.10 (user)."},
+    {"date": "2026-12-05", "note": "Free plan first; Workers Paid ($5/month, user's to buy) only when a check hits a Free limit (user asked whether Free can test it)."}
+    ,{"date": "2026-12-05", "note": "No /validate for the spike: no code is merged; the workers.dev URL holds test keys behind dev sign-up, so it comes down as soon as testing ends (user)."}
+  ],
+  "progress": [
+    {"date": "2026-12-05", "note": "Scoping with the user."},
+    {"date": "2026-12-05", "note": "Agreed; issue #108; branch app/cloudflare-spike off origin/main; Neon agent/cloudflare-spike, .env.local points at it. agent/library-cloudflare still exists though #107 merged."},
+    {"date": "2026-12-05", "note": "Checks pass (193 tests). AI Gateway answers with the local key while Vercel is paused (1 call, deepseek-v4.1-flash, $0.0000375). ampere: wrangler 4.170.0, CLOUDFLARE_API_TOKEN in neon.env (its rights for a new Worker not checked), /var/tmp/e19309/app has every web dependency. Next: user's yes for @opennextjs/cloudflare 1.20.20, then build in a copy (/var/tmp/e19309/cf-spike; the nightly render keeps using app/)."},
+    {"date": "2026-12-05", "note": "Built and installed on the laptop instead (user). Deployed https://hulft-spike.kavishkarambukwella.workers.dev (version a0de71e8). d1 PASS (32,953 KiB of 64 MiB, startup 606 ms). d2 PASS by headed walk (signed out to /sign-in; testone to /dashboard; / loads, checked locally only). d3 blocked on Free: chat 528313ed fails 'Too many subrequests'. Next: user buys Workers Paid, then d3, d4 (Cloudflare Workflows rewrite), d5, d6. The Worker is still up."},
+    {"date": "2026-12-05", "note": "User paid. d3: long answer PASS (chat 0ae38882, 23 citations, stored after reload; scratchpad d3-long.png). Stopped answer FAIL: chats 1aa4d1bb and 47bc66e6 keep only the question. Version 154239a9. Spend $0.015. Next: d4 (Cloudflare Workflows), then d5, d6; the stop fix goes into the estimate."},
+    {"date": "2026-12-05", "note": "d3 PASS after the stop-save fix (version bfda2502; chat 5862bae1 shows '3 searches' after reload). Local reference: Node saves a stopped answer, Bun never aborts. pnpm dev now runs on Bun (c14fc81, user). Next: d4 with a small separate files Worker holding the Workflow, d5, d6."},
+    {"date": "2026-12-05", "note": "d2 PASS also deployed (/ loaded in the d5 run). d4 PASS: files 50f4309d, 5654e64e, bc9ff4bb, then 609cf5dd + 2fa760c3 together; all done on attempt 1; Workflow CPU 268, 799, 403, 462, 390 ms; list went Reading to Ready without reload; scratchpad d4-files.png. d5 recorded. d6: report in docs/APP.md (GO, 4-5 days). Spend $0.054."},
+    {"date": "2026-12-05", "note": "Teardown: 5 test files removed (blobs gone, 0 vectors), CORS back to its 3 origins (preflights checked), both Workers and the Workflow deleted (404), Neon branch deleted, .env.local back on sllaw-app main."},
+    {"date": "2026-12-05", "note": "Commit e9cc346 (downloads rule + guard wording) is not spike code: cherry-pick it to main."}
+  ]
+}
