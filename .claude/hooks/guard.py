@@ -32,6 +32,16 @@ def headed_browser(cmd):
                         "use `agent-browser --cdp <port|ws-url> open ...` instead (`--headed` opens a separate browser).")
 
 
+def own_browser_snapshot(cmd):
+    # 2026-12-05: a snapshot of Clerk's "key created" dialog printed a production secret key into the chat. In the
+    # user's own signed-in browser (`--cdp`, `--auto-connect`, the session `mine`), every snapshot goes through mask.py.
+    if has(cmd, r"--(cdp|auto-connect)\b|--session[=\s]+mine\b"):
+        snaps = len(re.findall(r"(?:\bagent-browser\b[^|;&\n]*|\$\{?A\}?\s+)\bsnapshot\b", cmd))
+        if snaps > len(re.findall(r"mask\.py", cmd)):
+            return "deny", ("In the user's own browser a snapshot can show secrets: pipe it through "
+                            "`python3 ~/sllaw/.claude/hooks/mask.py` first (every snapshot in the command).")
+
+
 DOWNLOADS = [
     r"\b(pip|pip3|uv\s+pip)\s+install\b",
     r"\buv\s+add\b",
@@ -47,11 +57,11 @@ DOWNLOADS = [
 
 
 def downloads(cmd):
-    # 2026-10-04 (nothing downloaded to this machine) and 2026-10-09 (no model or package download without a yes).
+    # 2026-10-09 (no model or package download without a yes). The ban on downloads to the laptop ended 2026-12-05.
     for p in DOWNLOADS:
         if has(cmd, p):
             return "ask", ("This downloads or installs something. Rule: no downloads without the user's yes; say what, "
-                           "how big and where. Source files never come to this machine (heavy work goes to ampere).")
+                           "how big and how long.")
 
 
 def production_writes(cmd):
@@ -155,19 +165,64 @@ def passed(common, sha, where=None):
     return True
 
 
-def promote_gate(where):
+def validated_code(where, rev):
+    """True when some commit that passed its validators has the same code (docs and .md aside) as `rev`; None if `rev`
+    can't be resolved."""
     common = git_out(where, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    head = git_out(where, "rev-parse", "--verify", "--quiet", "origin/main^{commit}")
+    head = git_out(where, "rev-parse", "--verify", "--quiet", rev + "^{commit}")
     if not common or not head:
-        return "deny", "Could not resolve origin/main to check its validation. Fetch it first."
+        return None
     vdir = os.path.join(common, "validation")
     for sha in os.listdir(vdir) if os.path.isdir(vdir) else []:
         if passed(common, sha, where) and subprocess.run(
-                ["git", "-C", where, "diff", "--quiet", sha, head, "--", ".", ":!docs", ":!*.md"],
-                capture_output=True).returncode == 0:
-            return None
-    return "deny", (f"Not validated, so promoting staging to production is refused: no commit that passed both "
-                    f"validators has the code of origin/main ({head[:12]}). Run /validate on it, then promote.")
+                ["git", "-C", where, "diff", "--quiet", sha, head, "--", *CODE_PATHS], capture_output=True).returncode == 0:
+            return True
+    return False
+
+
+CODE_PATHS = (":/", ":(top,exclude)docs", ":(exclude)*.md")
+
+
+def promote_gate(where):
+    ok = validated_code(where, "origin/main")
+    if ok is None:
+        return "deny", "Could not resolve origin/main to check its validation. Fetch it first."
+    if not ok:
+        return "deny", ("Not validated, so promoting staging to production is refused: no commit that passed both "
+                        "validators has the code of origin/main. Run /validate on it, then promote.")
+
+
+# 2026-12-05 (cloudflare-move d8): nothing guarded wrangler, which deploys hulft.app, its secrets and routes, and the
+# library. Anything that changes a Worker asks unless it names staging; a production deploy by hand also needs the code
+# to be validated and committed. Releases go through the release workflow (it runs in CI, outside this guard).
+CF_DEPLOY = (r"\bwrangler(@\S+)?\b.*?\s(deploy|publish|versions\s+(upload|deploy))(?![\w:-])"
+             r"|\bopennextjs-cloudflare\b.*?\s(deploy|upload)(?![\w:-])")
+# options that point a "staging" command at something else (another Worker, address, config or setting)
+CF_ELSEWHERE = r"\bwrangler\b.*\s(--name|--routes?|--domains?|--config|-c|--var)(?![\w-])"
+CF_OTHER = r"\bwrangler(@\S+)?\b.*?\s(rollback|delete|secret\s+(put|bulk|delete)|versions\s+secret|triggers\s+deploy|preview)(?![\w:-])"
+
+
+def cloudflare_gate(cmd, cwd):
+    flat = cmd.replace("\\\n", " ")
+    if not has(flat, r"\b(ba)?sh\s+-\w*c\b"):  # words inside quotes (a commit message, a grep) are not commands
+        flat = re.sub(r"'[^']*'|\"[^\"$`]*\"", " Q ", flat)
+    result = None
+    for part in re.split(r"&&|\|\||[;\n|&]", flat):
+        deploy = has(part, CF_DEPLOY)
+        if not (deploy or has(part, CF_OTHER)) or "--dry-run" in part:
+            continue
+        envs = re.findall(r"(?:--env[=\s]+|(?<![\w-])-e[=\s]+)(\S+)", part)
+        if envs and all(e == "staging" for e in envs) and not has(part, CF_ELSEWHERE):
+            continue
+        if deploy:
+            dirty = subprocess.run(["git", "-C", cwd, "diff", "--quiet", "HEAD", "--", *CODE_PATHS],
+                                   capture_output=True).returncode
+            if dirty or not validated_code(cwd, "HEAD"):
+                return "deny", ("A production deploy by hand is refused: HEAD's code must be committed and have passed "
+                                "its validators (/validate). For staging name it: `--env staging`.")
+        result = "ask", ("This changes a production Cloudflare Worker (deploy, secrets, routes or rollback). Needs the "
+                         "user's yes. For staging name it: `--env staging`.")
+    return result
 
 
 def release_gate(cmd, cwd):
@@ -440,7 +495,7 @@ def brief_shell(cmd):
                         "the user for sign-off and keep an agreed scope frozen.")
 
 
-BASH_RULES = [merge_rebase, no_worktree, stash_pop, headed_browser, downloads, production_writes, force_push, brief_shell]
+BASH_RULES = [merge_rebase, no_worktree, stash_pop, headed_browser, own_browser_snapshot, downloads, production_writes, force_push, brief_shell]
 
 
 # ---- Scope rules (file edits) -----------------------------------------------------------------------------------
@@ -550,7 +605,10 @@ def decide(event):
             if r:
                 return r
         cwd = event.get("cwd") or os.getcwd()
-        return app_db(cmd, cwd) or commit_checks(cmd, cwd) or release_gate(cmd, cwd)
+        cloud = cloudflare_gate(cmd, cwd)
+        if cloud and cloud[0] == "deny":
+            return cloud
+        return app_db(cmd, cwd) or commit_checks(cmd, cwd) or release_gate(cmd, cwd) or cloud
     if tool == "Agent":
         return agent_model(tool, inp)
     return vercel_ops(tool, inp) or neon_branch_ops(tool, inp) or neon_sql(tool, inp)
