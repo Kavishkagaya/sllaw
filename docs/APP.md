@@ -663,7 +663,7 @@ in v1; an entity graph can be built later from the same per-file JSON.
 - **Drafting:** later. v1 documents are markdown.
 - **Users:** reach lawyers once a working base exists.
 
-## Moving the whole app to Cloudflare (spike #108, 2026-12-05): GO, 4-5 days
+## Moving the whole app to Cloudflare (spike #108, 2026-12-05): GO, about a day
 
 Brief `docs/features/cloudflare-spike.json`; code on branch `app/cloudflare-spike` (never merged). Throwaway deploy
 on workers.dev with dev data on **Workers Paid** ($5/month, bought that day), removed the same day.
@@ -693,14 +693,15 @@ on workers.dev with dev data on **Workers Paid** ($5/month, bought that day), re
   included CPU: 100K pages + 30K tRPC calls + 4K research answers = ~29M CPU-ms. The `/library` Worker shares the
   quota. Model spend for the spike: $0.054.
 
-**What the move still needs** (estimate, not measured)
-1. Files for real: the Workflow Worker with tests, error and retry paths, timeouts, delete while busy (1 day).
+**What the move still needs** (estimate, not measured: 6-8 hours of agent work, about a day; the first figure of 4-5
+days was counted in a person's days, while the spike itself ran in ~90 minutes)
+1. Files for real: the Workflow Worker with tests, error and retry paths, timeouts, delete while busy (1-2 h).
 2. App: keep OpenNext config; the stop-save fix; secrets with `wrangler secret` (the spike's build bundled
    `.env.local` into the Worker); drop the Vercel-only parts (`maxDuration`, `vercel.json`, `VERCEL_ENV` in
-   `search/src/files.ts`, the Workflow SDK) (1 day).
-3. Release, staging, previews (below) and DNS (1.5-2 days).
+   `search/src/files.ts`, the Workflow SDK) (1 h).
+3. Release, staging, previews (below) and DNS (2-3 h).
 4. Check what the spike did not: Clerk webhook and a fresh sign-up on workerd, Clerk production keys, a long answer,
-   routes next to `hulft-library` on hulft.app; validation and cutover (0.5-1 day).
+   routes next to `hulft-library` on hulft.app; validation and cutover (2 h; user steps and DNS waits come on top).
 
 **Release mapping (from the docs, nothing built)**
 - Staging and production: wrangler environments (`--env staging` / `production`, separate Workers with their own

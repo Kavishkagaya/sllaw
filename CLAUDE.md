@@ -97,6 +97,8 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
 - **A refusal is never worked around** (2026-12-05, after the agent tried to give `.env.local` a dummy database URL
   to get past the database guard): when a guard or a permission check refuses, do what its message says or stop and
   tell the user; never change a file or setting so that the check stops seeing the problem.
+- **Estimates are in agent working time, from the pace already measured** (user, 2026-12-05, after "4-5 days" for a
+  move whose spike ran in 90 minutes): hours, with the user's own steps and waits listed apart.
 - **Browser tests run headed** (`agent-browser --headed`); the user watches (2026-10-27). *Guarded.* **Look after every
   action** (user, 2026-12-01, after a scripted loop clicked a button that did nothing, then hit a sign-in dialog, and
   waited out its timers both times): one action per step, then a targeted eval or screenshot of what the page shows
