@@ -10,11 +10,11 @@ pnpm test         # unit tests (Vitest), every package; pnpm test:watch on chang
 pnpm build
 ```
 
-Env: `pnpm env:pull` writes `apps/web/.env.local` from Vercel's Development variables (the dev database, dev
-Clerk, R2 `sllaw-files`, the scoped Cloudflare tokens; `vercel link` in `app/` first). A new variable goes into Vercel
-(Development + Preview as one variable, and Production with its production value) and `.env.example`. Preview
-deployments use the Development values (dev database, dev Clerk; 2026-10-27). Plain `vercel env pull` in `app/` writes
-`app/.env.local`, which nothing reads.
+Env: `apps/web/.env.local` holds the development values (dev database, dev Clerk, R2 `sllaw-files`); nothing pulls it
+from a service. A new variable goes into `.env.local`, `.env.example` and each Worker that reads it (`wrangler secret
+put <NAME> --env staging` / `--env production` in `apps/web` and `apps/files`); a `NEXT_PUBLIC_*` one is built in, so it
+goes into the GitHub environments' variables and the `deploy` action. Hosting, release and rollback: `../docs/APP.md`,
+"Hosting on Cloudflare".
 
 ## Boundaries
 
@@ -93,8 +93,8 @@ office: imported by db, ai, services, api, apps/web (pure: the case office's sch
   `caseEditor`, `caseAuthor`, `chatViewer`, `chatOwner` (docs/APP.md, Access).
 - **`apps/web`**: Next.js UI. Calls `api` only (tRPC).
 - **`apps/library`** (library-cloudflare #106): the public library as static files (`next build` with `output:
-  "export"`), rendered on ampere and served from R2 by a Cloudflare Worker on hulft.app/library*; nothing of it runs on
-  Vercel. Reads the corpus through `services` at build time only, and reuses `apps/web`'s components (`@/*` points
+  "export"`), rendered on ampere and served from R2 by a Cloudflare Worker on hulft.app/library*; the app Worker serves
+  none of it. Reads the corpus through `services` at build time only, and reuses `apps/web`'s components (`@/*` points
   there); in its build `next/link` is a plain `<a>` and Clerk's provider is `@clerk/react` (next.config.ts).
 
 Switching a technology (vector DB, embedding model, LLM, database) is a change inside its one package (`etl_db`,
@@ -109,18 +109,19 @@ Two services: the **file service** (`services/src/files`) is generic: a caller c
 and the scopes it is found under (`Need`), and it stores it, runs those steps and reports their states. The **case
 service** (`services/src/cases.ts`) checks the case, then creates the file with every step under `case:<id>`. The api
 forwards: `case.addFile` / `file.startUpload` -> the browser PUTs to the signed URL -> `file.finishUpload` starts a
-Vercel Workflow run (`files/workflow.ts`: one durable, retried step per pipeline; `withWorkflow` in `next.config.ts`;
-its id in `files.run_id`).
+run (`files/runner.ts`; its id in `files.run_id`). On Cloudflare that is a Workflow in its own Worker, `apps/files`
+(one durable, retried step per pipeline), reached only through the app Worker's `FILES` binding; elsewhere the steps
+run once in the process.
 
 Three pipelines on one `files` row (`services/src/files/pipeline.ts`), each behind its package's interface, joined
 only by the row's step states and the file's folder in the store (`files/<id>/`): **extract** (original ->
 `extract.json`; a scan goes to the OCR provider as a signed URL when one is set), then side by side **categorize** (->
 `card.json`; `category` + `meta` on the row, the summary stays in the store) and **index** (-> `chunks.json` +
-vectors under the row's `scopes`). `runStep` is the only writer of step state, for the workflow and the tests alike, and writes every state it sets to a `StateWriter`: in a workflow, the run's stream. A step's state is
+vectors under the row's `scopes`). `runStep` is the only writer of step state, for the workflow and the tests alike,. A step's state is
 null when the file does not need it (an asset: stored and done). No file content in Postgres.
 
-Live status: the tRPC subscription `file.events` (server-sent events: `snapshot`, tracked `state`..., `end`) reads the
-run's stream. Everything the browser asks goes through tRPC except `/api/chat` (AI SDK stream) and the Clerk webhook.
+Live status: the tRPC subscription `file.events` (server-sent events: `snapshot`, tracked `state`..., `end`) polls the
+row every 2 s. Everything the browser asks goes through tRPC except `/api/chat` (AI SDK stream) and the Clerk webhook.
 The client keeps every upload in `apps/web/stores/upload-store.ts` (zustand, global: start, PUT with progress,
 finish, follow); `components/upload-tray.tsx` shows them on every page, `useFileStatus(fileId, initial)` on a page.
 
@@ -133,9 +134,9 @@ once; `file.reprocess` reruns retryable failures and steps a stopped run left op
 is done, within 15 minutes of the row's last write. While busy, delete is refused (CONFLICT) and reprocess starts
 no second run. Delete marks the row `deleting` first (no run claims it), then removes vectors, blobs, row. A claim
 makes its run the file's owner (`run_id`); a step's end is written only by its owner.
-**Step timeouts** (`STEP_TIMEOUT`, pipeline.ts): extract 240 s, categorize 240 s (the reader takes up to 10 steps), index 180 s, under Vercel's 300 s
-function limit. `runStep` aborts the step's signal (passed to OCR, the model, embedding and Zilliz calls) and records
-a retryable `StepTimeout`: 3 attempts, then failed with "Try again". Raise them only with the function's maxDuration. `<step>_by` records what produced each output, so files done by an older version can be found.
+**Step timeouts** (`STEP_TIMEOUT`, pipeline.ts): extract 240 s, categorize 240 s (the reader takes up to 10 steps), index 180 s, under the Workflow step's
+6 minute limit (`apps/files`). `runStep` aborts the step's signal (passed to OCR, the model, embedding and Zilliz calls) and records
+a retryable `StepTimeout`: 3 attempts, then failed with "Try again". Raise them only with that limit. `<step>_by` records what produced each output, so files done by an older version can be found.
 
 ## Tests
 

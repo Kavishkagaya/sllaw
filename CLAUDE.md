@@ -75,30 +75,36 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
 - **PRs merge with `gh pr merge <n> --rebase`**, never a merge commit or squash (2026-10-26). *Guarded.*
 - **A fix goes into the commit it fixes** (user, 2026-11-11): `git commit --fixup=<sha>` then
   `git rebase -i --autosquash`, never a separate "fix" commit; the brief's branch is then force-pushed with
-  `--force-with-lease` (never `main`).
+  `--force-with-lease` (never `main`). The same for records, notes and docs of a step: a branch reaches its PR as a
+  few commits by subject, never one per step or per validation round (user, 2026-12-05, after 18: "too many commits").
 - **A commit passes the checks:** app (biome on staged files, typecheck, unit tests), etl (the four local test
   suites). *Guarded: a failing commit is refused with the output.*
 - **Release gate** (2026-11-10): `gh pr create`, `gh pr merge` (with `--match-head-commit <sha>`), `git push` to
-  main or `production`, and `vercel --prod` need `VERDICT: PASS` from both validators for that exact commit, in
+  main, and a production deploy by hand need `VERDICT: PASS` from both validators for that exact commit, in
   `<git-common-dir>/validation/<sha>/`; changes only to `docs/` or `*.md` pass. *Guarded.*
-- **Releases** (user, 2026-11-29, ci-release #90): a merge to main deploys only staging.hulft.app (Vercel Preview of
-  `main`, staging settings; no custom environment, it is paid), and the `staging` workflow migrates sllaw-app main.
-  hulft.app changes through the `release` workflow (GitHub → Actions → release → Run workflow, on main): checks, wait
-  for staging's build of main's head, migrate hulft-prod, promote that build (Vercel rebuilds it with the Production
-  variables). Its gate is the user's approval in the GitHub `production` environment; `gh workflow run release` and
-  changes to GitHub environments, secrets or variables ask. A local `vercel promote` or hulft-prod migration is the
-  by-hand fallback (asks; promote needs origin/main's code validated). Vercel's production branch is `production`,
-  which nobody pushes to. *Guarded.*
+- **Releases** (ci-release #90, moved to Cloudflare by cloudflare-move #109, 2026-12-05): a merge to main runs the
+  `staging` workflow: migrate sllaw-app main, then build and deploy staging.hulft.app's Workers. hulft.app changes
+  only through the `release` workflow (GitHub → Actions → release → Run workflow, on main): checks, wait for staging's
+  success on the same commit, migrate hulft-prod, deploy the production Workers with the commit as their message,
+  check it is live. Its gate is the user's approval in the GitHub `production` environment; `gh workflow run release`
+  and changes to GitHub environments, secrets or variables ask. Roll back with `wrangler rollback --env production`
+  in apps/web and apps/files (asks); it does not undo migrations. Nothing deploys from Vercel. *Guarded.*
 - **Local dev runs on Bun's runtime** (user, 2026-12-05): apps/web's `dev` script is `bun --bun next dev --webpack`,
-  so `pnpm dev` runs it (on branch app/cloudflare-spike only until a small change takes it to main). `--webpack` is
-  needed: under Turbopack on Bun every signed-in page fails (`Cannot find module '@vercel/oidc-<hash>'`). It reports `0
-  workflows`, so file processing is expected to be off locally (not tested). Production (Vercel) runs Node, Cloudflare
-  runs workerd: Bun matches neither. Packages are still installed with pnpm (one lockfile): never `bun install`.
+  so `pnpm dev` runs it. `--webpack` is needed: under Turbopack on Bun every signed-in page fails (`Cannot find module
+  '@vercel/oidc-<hash>'`). There is no Workflow locally: a file's steps run once in the dev process. Production runs
+  workerd, which Bun does not match. Packages are still installed with pnpm (one lockfile): never `bun install`.
 - **A refusal is never worked around** (2026-12-05, after the agent tried to give `.env.local` a dummy database URL
   to get past the database guard): when a guard or a permission check refuses, do what its message says or stop and
   tell the user; never change a file or setting so that the check stops seeing the problem.
 - **Estimates are in agent working time, from the pace already measured** (user, 2026-12-05, after "4-5 days" for a
   move whose spike ran in 90 minutes): hours, with the user's own steps and waits listed apart.
+- **Cloudflare changes name their environment** (cloudflare-move, 2026-12-05): `wrangler` (or `opennextjs-cloudflare`)
+  deploys, secrets, rollbacks and deletes with `--env staging` run freely; anything else asks, and a production deploy by
+  hand needs committed, validated code. Dashboard clicks are not guarded. *Guarded.*
+- **A secret never reaches the chat** (2026-12-05, after a snapshot of Clerk's "key created" dialog printed a
+  production key): in the user's own browser every snapshot goes through `.claude/hooks/mask.py`, page text and input
+  values are never printed unmasked, and a new value goes from its Copy button (hooked `clipboard.writeText` and
+  `write`) to a 0600 file. A key that was shown is deleted and made again. *Guarded (snapshots).*
 - **Browser tests run headed** (`agent-browser --headed`); the user watches (2026-10-27). *Guarded.* **Look after every
   action** (user, 2026-12-01, after a scripted loop clicked a button that did nothing, then hit a sign-in dialog, and
   waited out its timers both times): one action per step, then a targeted eval or screenshot of what the page shows
@@ -135,6 +141,11 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
 - **A watch command shows live progress, and is run once before it is handed over** (user, 2026-11-16, after
   `tail -f all.log` and `tmux attach` both showed nothing between steps): counts that move (done / running / todo /
   failed) every few seconds, e.g. `bash ~/sllaw/logs/v2/watch.sh <log dir>` on ampere for a plan/work run.
+- **Keep the user's wait short** (user, 2026-12-05: "don't take too much time", after long silent loops they had to
+  background themselves): a wait over ~30 s runs with `run_in_background`, other work goes on meanwhile, and a check
+  covers only what the new commit changes. Work off the path to the goal (extra hardening, a nicety) is named with its
+  time and left for after, unless the goal is blocked without it (user, 2026-12-05, the move still unshipped). The
+  validator agents run when the change is ready to merge, all fixes in, not along the way (user, same day).
 - **Test the app the way a lawyer talks** (user, 2026-11-11): plain questions about the case and its people
   ("the Perera Traders demand"), never file names, ids or our own terms ("card", "field", "fileEdit"), and no
   invented facts that contradict the documents just to provoke the agent.
@@ -153,10 +164,10 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
 - **A page set is costed before crawlers get it** (2026-12-01, after ~92K ISR library pages plus sitemaps and IndexNow
   used 268K ISR writes of Hobby's 200K in two days): before a sitemap, IndexNow ping or new public route goes out,
   multiply its page count by the writes, invocations and CPU one render costs, and check that against the plan's
-  monthly limits (Vercel: team → Usage). If a full crawl doesn't fit, put that to the user first.
-- **Bytes never go through Vercel** (user, 2026-11-29: its bandwidth is billed): PDFs and other files reach the browser
-  from R2 directly (a signed URL, or Cloudflare's CDN on a Cloudflare-managed name), never through a Vercel route,
-  function or rewrite; Vercel serves only pages and API responses.
+  monthly limits (Cloudflare: Workers & Pages → usage). If a full crawl doesn't fit, put that to the user first.
+- **Bytes never go through the app** (user, 2026-11-29, then for Vercel's billed bandwidth): PDFs and other files
+  reach the browser from R2 directly (a signed URL, or Cloudflare's CDN on a Cloudflare-managed name), never through an
+  app route or rewrite; the app Worker serves only pages and API responses.
 - **YAGNI, simplest version** (user, 2026-11-11, 2026-11-12): scope and build only what the user asked for; no
   undo, history or other "just in case" extras (they come back when a user asks). The smallest change that works:
   one line where one line does it, not a new module, option or abstraction. One path for one kind of thing: a model
@@ -188,8 +199,8 @@ sources ──► Pipeline v2 (etl/v2, Dagster on ampere, daily 02:00 Colombo)
             state: Neon sllaw-etl (db/role etl)   bytes: R2 bucket sllaw (files, raw, tree/, app/law/ text parts)
             publish ─► schema kb in sllaw-etl ◄── the app reads it (role app_reader, read-only; text from R2)
             embed   ─► Zilliz `chunks` (bge-m3, run locally on ampere's freest GPU)
-app (app/, Vercel) ─► production hulft.app: Neon hulft-prod, R2 hulft-files, Zilliz files_prod, Clerk prod
-                      staging.hulft.app, previews, local dev: Neon sllaw-app (+ agent/<slug> branches), R2
+app (app/, Cloudflare Workers) ─► production hulft.app: Neon hulft-prod, R2 hulft-files, Zilliz files_prod, Clerk prod
+                      staging.hulft.app, local dev: Neon sllaw-app (+ agent/<slug> branches), R2
                       sllaw-files, Zilliz files, Clerk dev (2026-11-29; the law corpus is shared and read-only)
 ```
 
@@ -230,11 +241,11 @@ copy matches the base commit), then `bash etl/v2/dagster.sh` with no run active.
 ```bash
 cd app && pnpm check && pnpm typecheck && pnpm test           # app: biome, tsc, vitest (in memory, ~15 s)
 .venv/bin/python3 -m etl.test_structure                       # also etl.test_refs, etl.test_mentions, etl.v2.test_v2
-python3 .claude/hooks/test_guard.py                           # the guards (158 cases)
+python3 .claude/hooks/test_guard.py                           # the guards (194 cases)
 ```
 
 GitHub Actions (`.github/workflows`, 2026-11-29): `checks` runs the app checks on every PR; `staging` migrates
-sllaw-app main on every push to main; `release` is the production release (see Rules: Releases).
+sllaw-app main and deploys staging.hulft.app on every push to main; `release` is the production release (see Rules: Releases).
 
 On ampere, against real data (on purpose, they cost): `python -m etl.v2.gate --workers 8` (quality gate),
 `python -m etl.v2.run gold-links` (210/210); in `app/`: `pnpm --filter @sllaw/services eval-chat` / `eval-agent`,

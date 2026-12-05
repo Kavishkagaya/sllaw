@@ -726,6 +726,53 @@ OPEN_NEXT_DEPLOY=true CLOUDFLARE_ACCOUNT_ID=<id> wrangler deploy --env-file /dev
 from `.env.local` is used and refused); `enable_request_signal` is already on by compatibility date; OpenNext's page
 still gives the removed 3/10 MiB limits. The 2026-12-01 note below (3 MB, Node middleware unsupported) is stale.
 
+## Hosting on Cloudflare (cloudflare-move #109, 2026-12-05; replaces what this file says about hosting on Vercel)
+
+Only hosting moved: Neon, R2, Zilliz, Clerk are as before, and every model call still goes through Vercel AI Gateway
+(a key per environment). The last Vercel version is tagged `vercel-final`.
+
+| | staging | production |
+|---|---|---|
+| Address | staging.hulft.app | hulft.app |
+| App Worker | `hulft-app-staging` | `hulft-app-production` |
+| Files Worker (Workflow) | `hulft-files-staging` (`hulft-files-staging`) | `hulft-files-production` (`hulft-files`) |
+| Database, files, vectors, Clerk | sllaw-app, sllaw-files, `files`, development | hulft-prod, hulft-files, `files_prod`, production |
+
+- **Config:** `apps/web/wrangler.jsonc`, `apps/files/wrangler.jsonc`; the app is built by OpenNext. The files Worker has
+  no route, domain or workers.dev address and deploys first (the app binds its Workflow). `/library*` stays the
+  `hulft-library` Worker, whose route wins over the app's custom domain.
+- **Secrets** live on each Worker (`wrangler secret`, kept across deploys). GitHub environments hold `DATABASE_URL`
+  (migrations) and `CLOUDFLARE_API_TOKEN` as secrets, `CLOUDFLARE_ACCOUNT_ID` and the Clerk publishable key as
+  variables. Keys made for Cloudflare (2026-12-05): Neon roles `hulft_cf` (app databases) and `hulft_cf_reader`
+  (sllaw-etl), Cloudflare tokens "hulft-cf ...", Zilliz `hulft-cloudflare`, Clerk `hulft-cf`, AI Gateway
+  `hulft-cf-staging` / `-production`.
+- **Accepted risk** (user, 2026-12-05): GitHub's `staging` environment holds the same Cloudflare deploy token as
+  `production` and asks no approval, so code merged to main could change production Workers. A token with Editor on
+  only the staging Workers cannot deploy the files Worker (its Workflow: `not_entitled`, code 10105, and there is no
+  Workflows permission to add). To close it later: a required reviewer on `staging`.
+- **Release:** merge to main deploys staging; the `release` workflow deploys hulft.app after the owner approves. By
+  hand only committed, validated code (guard). `wrangler versions list --env production` shows what is live.
+- **Roll back:** `wrangler rollback --env production` in `apps/web`, and in `apps/files` if it changed. Migrations stay;
+  data comes back through Neon's restore history.
+- **Staging is behind Cloudflare Access** (user, 2026-12-05; Zero Trust Free, team `dawn-river-0eb5`): application
+  "hulft staging" is all of staging.hulft.app, policy "owner only" (the account owner's email; Cloudflare login or an
+  emailed one-time PIN, session 24 h). Application "hulft staging public paths" bypasses `/api/webhooks/clerk` (Clerk
+  must reach it; unsigned still 400) and `/library` (public, static; d5). Set in the dashboard, nothing in the repo.
+  Checked with curl: `/`, `/sign-in`, `/chat`, `/api/trpc/*`, `/robots.txt` and `/sitemap.xml` get the login;
+  `/library`, its sitemaps and law pages 200. The app's pages also answer `noindex`.
+- **A build by hand comes from a clean copy** (`git archive HEAD`): Next copies `.env.local` into the Worker, so
+  `scripts/no-env.mjs` (wrangler's build command) refuses a deploy of a build that holds env-file values.
+- **Cutover to hulft.app** (once): (1) disable Clerk production's old webhook endpoint; (2) run `release`, approve it,
+  then delete the apex CNAME to Vercel before its deploy step (a custom domain is refused while a record holds the
+  name, and by then hulft-prod is already migrated); (3) www: a proxied record and a Redirect Rule to hulft.app, then
+  delete the `*.hulft.app` CNAME to Vercel; (4) take the sllaw.vercel.app and spike workers.dev origins out of the R2
+  CORS rules. Clerk's CNAMEs stay.
+- **HTTPS is a zone setting** (hulft.app, Cloudflare → SSL/TLS → Edge Certificates, set 2026-12-05): Always Use
+  HTTPS on; HSTS 12 months (Cloudflare's longest; Vercel sent 24), no includeSubDomains, no preload. Vercel did both
+  itself, the Workers do not.
+- **A custom domain** is refused while a DNS record holds the name (error 100117): delete it first. The old host kept
+  answering for a few minutes afterwards.
+
 ## Not decided
 
 - Pricing (per-lawyer monthly in LKR, free tier, student plan: not set).
