@@ -288,6 +288,11 @@ in v1; an entity graph can be built later from the same per-file JSON.
   answer 4xx are removed from the index, and a 4xx robots.txt (not 429) counts as none, so /library stays crawlable
   (developers.google.com/crawling/docs/troubleshooting/http-status-codes,
   developers.google.com/search/blog/2023/02/dont-404-my-yum).
+  **No logo yet, 2026-12-05 (favicon-fixed #115):** Google's favicon service (t2.gstatic.com/faviconV2, undocumented)
+  answered 404 with the blank globe for `https://hulft.app`, and had the Hulft icon for `http://hulft.app` and
+  www, under old `?hash` addresses. Likely, not confirmed: the Dec 3-5 402s. Icons now come from `apps/web/public`
+  at fixed addresses; indexing of the home page requested again after the release. The library's pages keep the
+  `?hash` links (same files). Not checked: the search result itself; check again after 2026-12-19.
   **Dashboard "deploy from GitHub" for the whole repo, checked 2026-12-05 (not deployed):** the form's defaults (project
   sllaw, no build command, `npx wrangler deploy`) don't work: no wrangler config at the root, `main` has only
   `apps/web` (the library Worker is on its branch), and without a config wrangler auto-configures and opens a PR,

@@ -148,6 +148,9 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
   covers only what the new commit changes. Work off the path to the goal (extra hardening, a nicety) is named with its
   time and left for after, unless the goal is blocked without it (user, 2026-12-05, the move still unshipped). The
   validator agents run when the change is ready to merge, all fixes in, not along the way (user, same day).
+- **Told to take it to the end, ask nothing more** (user, 2026-12-05: "don't ask me anything onwards"): do the
+  remaining steps yourself, dashboard clicks in the user's browser included, instead of handing them back or offering
+  them; a step a guard or a vendor reserves for the user is said once, with its link.
 - **Test the app the way a lawyer talks** (user, 2026-11-11): plain questions about the case and its people
   ("the Perera Traders demand"), never file names, ids or our own terms ("card", "field", "fileEdit"), and no
   invented facts that contradict the documents just to provoke the agent.

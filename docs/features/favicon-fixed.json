@@ -1,7 +1,7 @@
 {
   "title": "Icon links with fixed addresses",
   "slug": "favicon-fixed",
-  "status": "agreed",
+  "status": "merged",
   "branch": "app/favicon-fixed",
   "issue": 115,
   "neon_branch": false,
@@ -27,6 +27,7 @@
   ],
   "progress": [
     {"date": "2026-12-05", "note": "Agreed; issue #115. Method: git mv app/{favicon.ico,icon.png,icon.svg,apple-icon.png} to public/, list them in the root layout's metadata.icons."},
-    {"date": "2026-12-05", "note": "Built. Dev (pnpm dev on :3000): the home page links /favicon.ico, /icon.png, /icon.svg, /apple-icon.png once each, no '?'; curl of each: 200 image/x-icon, image/png, image/svg+xml, image/png."}
+    {"date": "2026-12-05", "note": "Built. Dev (pnpm dev on :3000): the home page links /favicon.ico, /icon.png, /icon.svg, /apple-icon.png once each, no '?'; curl of each: 200 image/x-icon, image/png, image/svg+xml, image/png."},
+    {"date": "2026-12-05", "note": "Security PASS on ff4b7c0; PR #116 rebase-merged (60da64c); released (run 47524766242). hulft.app links the four fixed addresses, each 200 with an image type. Search Console: home page indexed, indexing requested again ('added to a priority crawl queue')."}
   ]
 }
