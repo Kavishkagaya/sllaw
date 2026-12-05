@@ -709,8 +709,16 @@ days was counted in a person's days, while the spike itself ran in ~90 minutes)
   built in, so each needs its own build.
 - `staging` workflow: migrate, build, `wrangler deploy --env staging`. `release` workflow: migrate hulft-prod, build,
   `wrangler versions upload` then `wrangler versions deploy`; the `production` approval gate stays on GitHub.
-- Previews: `wrangler versions upload` gives a public Version URL, with that Worker's resources, not isolated per
-  branch (https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/).
+- Previews (read 2026-12-05, none tried; https://developers.cloudflare.com/workers/previews/): `wrangler preview`
+  (wrangler 4.135.0+; ours 4.171.0) gives each branch its own URL under the same Worker. Settings come from a
+  `previews` block and secrets are set again; nothing is inherited. A Workflow is **not** created per preview: it
+  binds to an already deployed one. Service bindings call deployed Workers, crons stay on production. URLs are public
+  unless Cloudflare Access is set. A custom domain gives `<preview-name>.<domain>` through a wildcard DNS record and
+  certificate, so staging.hulft.app as a preview named `staging` means a wildcard on `*.hulft.app`. The pages read do
+  not say GA or beta, price, or anything about OpenNext. A **Version URL** (`wrangler versions upload`) is different:
+  one version on the production resources.
+- So staging as its own environment (above), not a preview (recommended, not yet agreed): same stable address, its own
+  secrets and files Workflow, no wildcard. Per-branch previews can be added later.
 - The files Worker deploys beside the app and shares the secret that starts runs.
 
 **Running it again:** build `opennextjs-cloudflare build`; deploy `env -u CLOUDFLARE_API_TOKEN -u CF_ACCOUNT_ID
