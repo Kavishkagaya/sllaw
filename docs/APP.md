@@ -762,11 +762,11 @@ Only hosting moved: Neon, R2, Zilliz, Clerk are as before, and every model call 
   `/library`, its sitemaps and law pages 200. The app's pages also answer `noindex`.
 - **A build by hand comes from a clean copy** (`git archive HEAD`): Next copies `.env.local` into the Worker, so
   `scripts/no-env.mjs` (wrangler's build command) refuses a deploy of a build that holds env-file values.
-- **Cutover to hulft.app** (once): (1) disable Clerk production's old webhook endpoint; (2) run `release`, approve it,
-  then delete the apex CNAME to Vercel before its deploy step (a custom domain is refused while a record holds the
-  name, and by then hulft-prod is already migrated); (3) www: a proxied record and a Redirect Rule to hulft.app, then
-  delete the `*.hulft.app` CNAME to Vercel; (4) take the sllaw.vercel.app and spike workers.dev origins out of the R2
-  CORS rules. Clerk's CNAMEs stay.
+- **Cutover to hulft.app** (done 2026-12-05): apex CNAME to Vercel deleted, www a proxied `A 192.0.2.1` record with a
+  Redirect Rule to hulft.app, `*.hulft.app` CNAME deleted, `sllaw.vercel.app` out of `sllaw-files` CORS; Clerk's
+  CNAMEs stayed. Learned: delete a record that holds a custom domain's name **before** approving the release (deleted
+  after, the deploy failed with 100117); a new Clerk webhook endpoint had only `user.updated` subscribed and sign-up
+  failed until all nine user, organization and membership events were ticked.
 - **HTTPS is a zone setting** (hulft.app, Cloudflare → SSL/TLS → Edge Certificates, set 2026-12-05): Always Use
   HTTPS on; HSTS 12 months (Cloudflare's longest; Vercel sent 24), no includeSubDomains, no preload. Vercel did both
   itself, the Workers do not.

@@ -108,7 +108,9 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
 - **Browser tests run headed** (`agent-browser --headed`); the user watches (2026-10-27). *Guarded.* **Look after every
   action** (user, 2026-12-01, after a scripted loop clicked a button that did nothing, then hit a sign-in dialog, and
   waited out its timers both times): one action per step, then a targeted eval or screenshot of what the page shows
-  now, before the next; never a loop that assumes the page did what was asked.
+  now, before the next; never a loop that assumes the page did what was asked. After creating or changing anything in a
+  vendor dashboard, reopen it and read the saved settings back before reporting them (2026-12-05: the new production
+  Clerk webhook was reported with nine events, had only `user.updated`, and sign-up failed until the user fixed it).
 - **Seeing comes before agreeing** (user, 2026-11-14): for work the user judges by eye (a page's look or motion), /scope
   offers a preview before sign-off, also when a bug fix puts a new screen in front of users (2026-11-29, a wait line
   scoped as a one-liner the user then wanted full-screen and animated): `"preview": true` on the scoping brief (asks the user) opens its branch for
