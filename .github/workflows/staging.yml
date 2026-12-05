@@ -1,5 +1,5 @@
-# Every push to main migrates staging's database (sllaw-app main); Vercel builds staging.hulft.app from the same push
-# (ci-release #90). With nothing pending, drizzle applies nothing.
+# Every push to main migrates staging's database (sllaw-app main), then builds and deploys staging.hulft.app
+# (ci-release #90, cloudflare-move #109). With nothing pending, drizzle applies nothing.
 name: staging
 on:
   push:
@@ -7,12 +7,12 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: staging-migrate
+  group: staging
   cancel-in-progress: false
 jobs:
-  migrate:
+  deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     environment: staging
     defaults:
       run:
@@ -26,3 +26,9 @@ jobs:
         run: pnpm --filter @sllaw/db migrate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - uses: ./.github/actions/deploy
+        with:
+          environment: staging
+          clerk-publishable-key: ${{ vars.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

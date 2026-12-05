@@ -8,9 +8,13 @@ export const metadata = { title: "Privacy Policy" };
 // (k), whether data must be given (l), automated decisions (m). Providers' terms were read on their own sites on
 // 2026-11-21 (brief prod-infra, progress). Changing the text means a new LEGAL_VERSION (services/accounts.ts).
 const PROVIDERS: [string, string, string][] = [
-  ["Vercel", "Hosts the app and routes AI requests (AI Gateway); keeps no prompts or answers", "United States"],
+  ["Vercel", "Routes AI requests (AI Gateway); keeps no prompts or answers", "United States"],
   ["Neon", "The database: your account, cases, chats and usage records", "Singapore"],
-  ["Cloudflare", "Stores your files (R2) and turns text into search vectors (Workers AI)", "Cloudflare's network"],
+  [
+    "Cloudflare",
+    "Hosts the app, stores your files (R2) and turns text into search vectors (Workers AI)",
+    "Cloudflare's network",
+  ],
   ["Zilliz", "The search index of your files' text", "Germany (EU)"],
   ["Clerk", "Sign-in and your account details", "United States"],
   ["DeepInfra", "Runs the AI model that reads and answers (DeepSeek, open weights); stores nothing", "United States"],

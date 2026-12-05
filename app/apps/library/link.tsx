@@ -1,7 +1,7 @@
 import type { AnchorHTMLAttributes } from "react";
 
 // Link in the library build (tsconfig paths map @/components/link here): a plain <a>. A static page has no Next server behind it, so a
-// prefetch or a client navigation would only cost a Worker request (or a Vercel one, for links into the app).
+// prefetch or a client navigation would only cost a Worker request (an app one, for links into the app).
 type Props = AnchorHTMLAttributes<HTMLAnchorElement> & {
   href: string;
   prefetch?: boolean;

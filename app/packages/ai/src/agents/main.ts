@@ -6,6 +6,7 @@
 // research sub-agents: on the eval they repeated each other's work on the same law and ran out of steps (PIPELINE.md,
 // eval-chat 2026-10-18).
 import {
+  consumeStream,
   createAgentUIStream,
   createUIMessageStreamResponse,
   type InferUITools,
@@ -148,5 +149,9 @@ export async function streamChat(
         map.toJSON(),
       ),
   });
-  return createUIMessageStreamResponse({ stream: stream.pipeThrough(realStream(map)) });
+  // consumeSseStream: the server reads the stream too, so onFinish runs when the client has gone
+  return createUIMessageStreamResponse({
+    stream: stream.pipeThrough(realStream(map)),
+    consumeSseStream: consumeStream,
+  });
 }

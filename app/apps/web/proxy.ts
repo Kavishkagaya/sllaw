@@ -2,9 +2,8 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { INDEXNOW_KEY } from "@/lib/public-law";
 
-// Every page needs a session except the public site (/, pricing, coverage, privacy, terms), sign-in, sign-up, the
-// Clerk webhook and the workflow runtime's routes (called by
-// Vercel's queue, which signs its own requests); procedures still check auth (api: signedUser).
+// Every page needs a session except the public site (/, pricing, coverage, privacy, terms), sign-in, sign-up and the
+// Clerk webhook; procedures still check auth (api: signedUser).
 const isPublic = createRouteMatcher([
   "/",
   "/pricing",
@@ -18,7 +17,6 @@ const isPublic = createRouteMatcher([
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/api/webhooks(.*)",
-  "/.well-known/workflow(.*)",
 ]);
 
 // signInUrl here too: the proxy never sees ClerkProvider's props and would send a signed-out visitor to Clerk's hosted page
@@ -29,7 +27,10 @@ export default clerkMiddleware(
     if (!isPublic(req)) await auth.protect();
     const headers = new Headers(req.headers);
     headers.set("x-path", req.nextUrl.pathname + req.nextUrl.search);
-    return NextResponse.next({ request: { headers } });
+    const res = NextResponse.next({ request: { headers } });
+    // keep staging out of search results (its /library and the Clerk webhook are outside Cloudflare Access) (cloudflare-move #109)
+    if (req.headers.get("host")?.startsWith("staging.")) res.headers.set("x-robots-tag", "noindex");
+    return res;
   },
   { signInUrl: "/sign-in", signUpUrl: "/sign-up" },
 );

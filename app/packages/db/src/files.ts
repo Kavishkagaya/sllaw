@@ -20,7 +20,7 @@ export type StepEnd = {
   set?: Partial<Pick<FileRow, "sha256" | "pages" | "chunks" | "category" | "meta">>;
 };
 
-const STALE = "15 minutes"; // a step running longer was cut off (Vercel's limit is 5-15 min): any run may claim it
+const STALE = "15 minutes"; // a step running longer was cut off (a Workflow step is cut at 6 min): any run may claim it
 
 const col = {
   extract: { state: files.extractState, by: "extractBy", error: "extractError", stateKey: "extractState" },

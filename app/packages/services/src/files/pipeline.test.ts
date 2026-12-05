@@ -6,7 +6,7 @@ import { memoryFileIndex } from "@sllaw/search";
 import { getJson, memoryStore } from "@sllaw/storage";
 import { type Metered, meter, setUsageSink } from "@sllaw/usage";
 import { describe, expect, it } from "vitest";
-import { type Deps, type FileEvent, type FileRows, keys, runFile, runStep, StepTimeout } from "./pipeline";
+import { type Deps, type FileRows, keys, runFile, runStep, StepTimeout } from "./pipeline";
 
 const WS = "00000000-0000-0000-0000-00000000000a";
 const CASE = "00000000-0000-0000-0000-0000000000c1";
@@ -351,30 +351,11 @@ describe("step timeouts", () => {
   });
 });
 
-describe("the state writer", () => {
-  it("gets every state runStep writes, in order, each with the time its row was written", async () => {
-    const { rows, d, file } = setup();
-    const events: FileEvent[] = [];
-    const writer = { write: async (e: FileEvent) => void events.push(e) };
-    await file("w", "A notice to quit the premises.");
-    await runStep("w", "extract", d, { writer });
-    await runStep("w", "index", d, { writer });
-    expect(events.map((e) => `${e.step}:${e.state}`)).toEqual([
-      "extract:running",
-      "extract:done",
-      "index:running",
-      "index:done",
-    ]);
-    expect(events.every((e, i) => i === 0 || e.at > events[i - 1]!.at)).toBe(true);
-    expect(events.at(-1)!.at).toBe(rows.rows.get("w")!.updatedAt.getTime()); // the last event is the row as it is now
-  });
-
-  it("gets nothing for a step another run holds", async () => {
+describe("a step another run holds", () => {
+  it("is left to that run", async () => {
     const { d, file } = setup();
-    const events: FileEvent[] = [];
     await file("held", "text", { extractState: "running" });
-    expect(await runStep("held", "extract", d, { writer: { write: async (e) => void events.push(e) } })).toBe("busy");
-    expect(events).toHaveLength(0);
+    expect(await runStep("held", "extract", d)).toBe("busy");
   });
 });
 

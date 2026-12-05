@@ -1,4 +1,4 @@
-// Every LLM call goes through Vercel AI Gateway (AI_GATEWAY_API_KEY locally, OIDC on Vercel): one key for every
+// Every LLM call goes through Vercel AI Gateway (AI_GATEWAY_API_KEY): one key for every
 // provider, spend per workspace (`user`), fallbacks. The model per task is config, picked later (docs/APP.md): set
 // MODEL_<TASK> ("provider/model", as the gateway names it) to change one without touching code.
 import { meter, roughTokens, type Scope, usageScope } from "@sllaw/usage";

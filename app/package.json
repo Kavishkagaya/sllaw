@@ -9,8 +9,7 @@
     "check": "biome check .",
     "fix": "biome check --write .",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "env:pull": "vercel env pull apps/web/.env.local --environment=development --yes"
+    "test:watch": "vitest"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.3",

@@ -1,0 +1,47 @@
+# Build the app Worker and deploy both Workers to one Cloudflare environment (cloudflare-move #109). The files Worker
+# goes first: the app Worker binds its Workflow. Each deploy carries the commit as its message, so what is live can be
+# read back. Secrets already set on the Workers stay (`wrangler secret`); the token is given only to the deploy steps.
+name: deploy
+description: Build and deploy the app and files Workers
+inputs:
+  environment:
+    description: staging or production
+    required: true
+  clerk-publishable-key:
+    description: built into the app (NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY)
+    required: true
+  cloudflare-api-token:
+    description: deploys Workers, their routes and Workflows
+    required: true
+  cloudflare-account-id:
+    description: the account that holds them
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Build the app Worker
+      shell: bash
+      working-directory: app/apps/web
+      env:
+        NODE_ENV: production
+        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ inputs.clerk-publishable-key }}
+      run: |
+        [ -n "$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY" ] || { echo "::error::no Clerk publishable key"; exit 1; }
+        pnpm exec opennextjs-cloudflare build
+    - name: Deploy the files Worker
+      shell: bash
+      working-directory: app/apps/files
+      env:
+        CLOUDFLARE_API_TOKEN: ${{ inputs.cloudflare-api-token }}
+        CLOUDFLARE_ACCOUNT_ID: ${{ inputs.cloudflare-account-id }}
+        TARGET: ${{ inputs.environment }}
+      run: pnpm exec wrangler deploy --env "$TARGET" --message "$GITHUB_SHA"
+    - name: Deploy the app Worker
+      shell: bash
+      working-directory: app/apps/web
+      env:
+        CLOUDFLARE_API_TOKEN: ${{ inputs.cloudflare-api-token }}
+        CLOUDFLARE_ACCOUNT_ID: ${{ inputs.cloudflare-account-id }}
+        TARGET: ${{ inputs.environment }}
+        OPEN_NEXT_DEPLOY: "true"
+      run: pnpm exec wrangler deploy --env "$TARGET" --message "$GITHUB_SHA"
