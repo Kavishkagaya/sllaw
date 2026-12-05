@@ -1,0 +1,32 @@
+{
+  "title": "Icon links with fixed addresses",
+  "slug": "favicon-fixed",
+  "status": "agreed",
+  "branch": "app/favicon-fixed",
+  "issue": 115,
+  "neon_branch": false,
+  "semantic": false,
+  "goal": "Put the icons in the public folder so their addresses don't change (user, 2026-12-05).",
+  "for_whom": "A lawyer who sees hulft.app in Google results.",
+  "done_check": [
+    {
+      "id": "d1",
+      "check": "The home page's icon and apple-touch-icon links are exactly /favicon.ico, /icon.png, /icon.svg and /apple-icon.png, with no '?', each linked once, and each answers 200 with an image type (curl of the page and of each link)."
+    }
+  ],
+  "scenarios": [
+    {"id": "s1", "steps": "After release, curl https://hulft.app/ and each icon link.", "expect": "As d1."}
+  ],
+  "out_of_scope": [
+    "apps/library's own icon links: its pages keep the ?code links, which still load the same files; Google takes the favicon from the home page.",
+    "New icon artwork.",
+    "A promise that Google shows the logo."
+  ],
+  "decisions": [
+    {"date": "2026-12-05", "note": "User: put them in the public folder. UI-only: no Neon branch, security validator alone."}
+  ],
+  "progress": [
+    {"date": "2026-12-05", "note": "Agreed; issue #115. Method: git mv app/{favicon.ico,icon.png,icon.svg,apple-icon.png} to public/, list them in the root layout's metadata.icons."},
+    {"date": "2026-12-05", "note": "Built. Dev (pnpm dev on :3000): the home page links /favicon.ico, /icon.png, /icon.svg, /apple-icon.png once each, no '?'; curl of each: 200 image/x-icon, image/png, image/svg+xml, image/png."}
+  ]
+}
