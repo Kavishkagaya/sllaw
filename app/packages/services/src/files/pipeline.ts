@@ -5,9 +5,8 @@
 //   index      extract.json  -> chunks.json + vectors           FileIndex (@sllaw/search)
 // Upload is the step before: the file reaches the store and the row says `stored`. A step runs when the row says
 // pending and extract is done; categorize and index both read only its text, so they run at the same time. A step
-// the file does not need is null. runFile runs them in one process (tests); ./workflow runs each as a retried Vercel
-// Workflow step. Both go through runStep, the only writer of step state, which also writes every
-// state it sets to a StateWriter: in a workflow, the run's stream, which the UI reads as server-sent events.
+// the file does not need is null. runFile runs them in one process (local dev, tests); the files Worker (apps/files)
+// runs each as a retried Cloudflare Workflow step. Both go through runStep, the only writer of step state.
 import type { Card, Categorizer } from "@sllaw/ai";
 import type { FileRow, Step, StepEnd, StepError, StepState } from "@sllaw/db";
 import { type ExtractCtx, type Extracted, NoText } from "@sllaw/extract";
@@ -43,12 +42,6 @@ export type FileEvent = {
   at: number;
 };
 
-/** Where runStep reports each state it writes: the workflow run's stream, or nowhere (tests, scripts). */
-export interface StateWriter {
-  write(e: FileEvent): Promise<void>;
-}
-export const noWriter: StateWriter = { write: async () => {} };
-
 export type Deps = {
   rows: FileRows;
   store: BlobStore;
@@ -66,14 +59,12 @@ const stateOf = (f: FileRow, s: Step) => f[`${s}State`];
  *  retries it. An error not worth another try is recorded failed at once. */
 export type RunOpts = {
   retriesLeft?: boolean;
-  writer?: StateWriter;
   runId?: string;
   timeouts?: Partial<Record<Step, number>>;
 };
 
-/** How long each step may take (ms). Under Vercel's function limit (300 s by default, the workflow's step route
- *  included), so a slow step ends itself, is recorded and retried, rather than its function being cut off with the
- *  step left running. Raise them only with the function's maxDuration. A file needing longer (a very long scan) fails
+/** How long each step may take (ms). Under the Workflow step's timeout (6 minutes, apps/files), so a slow step ends
+ *  itself, is recorded and retried, rather than being cut off with the step left running. A file needing longer (a very long scan) fails
  *  with the timeout after its 3 attempts. */
 export const STEP_TIMEOUT: Record<Step, number> = { extract: 240_000, categorize: 240_000, index: 180_000 };
 
@@ -107,14 +98,12 @@ export async function runStep(
   d: Deps,
   o: RunOpts = {},
 ): Promise<StepEnd["state"] | "busy" | null> {
-  const w = o.writer ?? noWriter;
   const f = await d.rows.get(id);
   if (!f || f.uploadState !== "stored") return null;
   if (!["pending", "running"].includes(stateOf(f, step) ?? "")) return null;
   if (step !== "extract" && f.extractState !== "done") return null; // nothing to read yet, or never will be
   const claimed = await d.rows.claim(id, step, o.runId);
   if (!claimed) return "busy";
-  await w.write({ fileId: id, step, state: "running", error: null, at: claimed.updatedAt.getTime() });
   const ms = o.timeouts?.[step] ?? STEP_TIMEOUT[step];
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(new StepTimeout(step, ms)), ms);
@@ -126,8 +115,7 @@ export async function runStep(
   } catch (e) {
     const error: StepError = { message: String((e as Error)?.message ?? e).slice(0, 1000), retryable: isRetryable(e) };
     if (o.retriesLeft && error.retryable) {
-      const at = await d.rows.end(id, step, { state: "pending", error }, o.runId);
-      if (at) await w.write({ fileId: id, step, state: "pending", error, at: at.getTime() });
+      await d.rows.end(id, step, { state: "pending", error }, o.runId);
       throw e;
     }
     end = { state: "failed", error };
@@ -137,17 +125,21 @@ export async function runStep(
   }
   const at = await d.rows.end(id, step, end, o.runId);
   if (!at) return null; // reset or claimed by another run while it ran: that run's states are the ones that count
-  await w.write({ fileId: id, step, state: end.state, error: end.error ?? null, at: at.getTime() });
   return end.state;
 }
 
 /** Every step the file still needs: extract, then categorize and index side by side. A failed step is recorded and
  *  the others go on where they can. Safe to call twice at once or again later: a step is claimed before it runs. */
-export async function runFile(id: string, d: Deps, only: readonly Step[] = ["extract", "categorize", "index"]) {
+export async function runFile(
+  id: string,
+  d: Deps,
+  only: readonly Step[] = ["extract", "categorize", "index"],
+  runId?: string,
+) {
   const ran: Partial<Record<Step, string>> = {};
   const run = async (s: Step) => {
     if (!only.includes(s)) return;
-    const r = await runStep(id, s, d);
+    const r = await runStep(id, s, d, { runId });
     if (r && r !== "busy") ran[s] = r;
   };
   await run("extract");

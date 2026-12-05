@@ -1,0 +1,40 @@
+// The app Worker (OpenNext's build of apps/web). Deploy with `--env staging` or `--env production`; the top level alone
+// is never deployed. Bindings are not inherited, so each environment names its own files Workflow (apps/files).
+// /library* on both hosts belongs to the hulft-library Worker: its routes take precedence over these domains.
+{
+  "name": "hulft-app",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public", "enable_request_signal"],
+  "build": { "command": "node scripts/no-env.mjs" },
+  "workers_dev": false,
+  "preview_urls": false,
+  "limits": { "cpu_ms": 60000, "subrequests": 10000 },
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  "env": {
+    "staging": {
+      "routes": [{ "pattern": "staging.hulft.app", "custom_domain": true }],
+      "workflows": [
+        {
+          "name": "hulft-files-staging",
+          "binding": "FILES",
+          "class_name": "FileWorkflow",
+          "script_name": "hulft-files-staging"
+        }
+      ]
+    },
+    "production": {
+      "vars": { "APP_ENV": "production" },
+      "routes": [{ "pattern": "hulft.app", "custom_domain": true }],
+      "workflows": [
+        {
+          "name": "hulft-files",
+          "binding": "FILES",
+          "class_name": "FileWorkflow",
+          "script_name": "hulft-files-production"
+        }
+      ]
+    }
+  }
+}

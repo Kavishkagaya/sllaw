@@ -1,6 +1,6 @@
 // File ingest against the real services (R2 sllaw-files, the files model, bge-m3, Zilliz `files`), with a made-up Clerk
 // user and workspace and files generated here; leaves nothing behind. Runs the pipeline in this process (runFile), not
-// as a Vercel Workflow: the workflow and the live status need `pnpm dev` and an upload from the browser.
+// as a Workflow: the workflow and the live status need `pnpm dev` and an upload from the browser.
 //   pnpm --filter @sllaw/services check-files            (one model call and a few embeddings per file: a cent or so)
 import assert from "node:assert/strict";
 import type { WebhookEvent } from "@clerk/backend/webhooks";

@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./files-worker": "./src/files/worker.ts"
   },
   "scripts": {
     "typecheck": "tsc",
@@ -31,7 +32,6 @@
     "@sllaw/storage": "workspace:*",
     "@sllaw/usage": "workspace:*",
     "ai": "^7.0.143",
-    "workflow": "5.2.1",
     "zod": "^4.6.7"
   }
 }

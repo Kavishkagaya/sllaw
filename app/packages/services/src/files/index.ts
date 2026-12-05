@@ -1,6 +1,6 @@
 // The file service: generic file processing. A caller (the case service, a user's own files, later attachments and
 // logos) creates a file with the steps it needs and the scopes it is found under; this service stores it, runs those
-// steps as a workflow run and reports their states, live, as server-sent events. It knows nothing of cases: who may
+// steps as a run (a Cloudflare Workflow) and reports their states, live, as server-sent events. It knows nothing of cases: who may
 // add or see a file through a case is the case service's (../cases.ts). Functions taking an Account are for a
 // user's own files (owner only); the rest take ids and trust their caller.
 
@@ -21,12 +21,11 @@ import {
 } from "@sllaw/db";
 import { getJson } from "@sllaw/storage";
 import { flushUsage, meter } from "@sllaw/usage";
-import { getRun, start } from "workflow/api";
 import type { Account } from "../accounts";
 import { checkSpend } from "../limits";
 import { appDeps } from "./deps";
 import { type Card, type Deps, type FileEvent, keys } from "./pipeline";
-import { fileWorkflow } from "./workflow";
+import { startRun } from "./runner";
 
 export type Signed = Account & { workspace: NonNullable<Account["workspace"]> };
 
@@ -60,12 +59,13 @@ export async function createUpload(owner: { workspaceId: string; userId: string 
   return { fileId: f.id, uploadUrl, headers: { "Content-Type": f.mime } };
 }
 
-/** Starts a workflow run for the file's pending steps and records it on the row (the events route reads its
- *  stream). Returns once the run is queued. */
+/** Starts a run for the file's pending steps and records its id on the row (a claim makes that run the file's
+ *  owner). Returns once the run is queued. */
 export async function startProcessing(id: string) {
-  const run = await start(fileWorkflow, [id]);
-  await setRun(id, run.runId);
-  return run.runId;
+  const runId = crypto.randomUUID();
+  await setRun(id, runId);
+  await startRun(runId, id);
+  return runId;
 }
 
 /** Runs the given steps again, or by default the ones trying again can fix: failed with a retryable error, and left
@@ -136,8 +136,11 @@ export function fileStatus(f: FileRow): FileStatus {
     const state = f[`${s}State`];
     if (state != null) steps.push({ step: s, state: state as StepStatus["state"], error: f[`${s}Error`] });
   }
-  // upload pending: the browser is still sending the bytes; no run yet
-  const finished = f.uploadState === "failed" || (f.uploadState === "stored" && !steps.some((s) => OPEN.has(s.state)));
+  // upload pending: the browser is still sending the bytes; no run yet. A file that could not be read leaves its later
+  // steps pending for good (they need its text), so it is finished too
+  const unread = f.extractState === "failed" || f.extractState === "no_text";
+  const finished =
+    f.uploadState === "failed" || (f.uploadState === "stored" && (unread || !steps.some((s) => OPEN.has(s.state))));
   return { fileId: f.id, at: f.updatedAt.getTime(), steps, finished };
 }
 
@@ -160,21 +163,23 @@ export async function* fileEvents(
     yield { type: "end", fileId: f.id };
     return;
   }
+  // the row is the one record of progress: polled every 2 s, each change of a step is sent
   let next = lastEventId != null && lastEventId >= 0 ? lastEventId + 1 : 0;
-  const reader = getRun(f.runId).getReadable<FileEvent>({ startIndex: next }).getReader();
-  const stop = () => void reader.cancel();
-  signal?.addEventListener("abort", stop);
-  try {
-    while (!signal?.aborted) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      yield { type: "state", id: next++, event: value };
+  const seen = new Map(status.steps.map((x) => [x.step, x.state]));
+  while (!signal?.aborted) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const row = await fileById(f.id);
+    if (!row) break;
+    const now = fileStatus(row);
+    for (const x of now.steps) {
+      if (seen.get(x.step) === x.state) continue;
+      seen.set(x.step, x.state);
+      yield { type: "state", id: next++, event: { fileId: f.id, ...x, at: now.at } };
     }
-    if (!signal?.aborted) yield { type: "end", fileId: f.id };
-  } finally {
-    signal?.removeEventListener("abort", stop);
-    await reader.cancel().catch(() => {});
+    // a run that died leaves its step "running" and the row unwritten: stop watching after 15 minutes of that
+    if (now.finished || Date.now() - row.updatedAt.getTime() > 15 * 60_000) break;
   }
+  if (!signal?.aborted) yield { type: "end", fileId: f.id };
 }
 
 // ---- a user's own files (the file router): owner only ----
@@ -253,11 +258,8 @@ export {
   type FileEvent,
   type FileRows,
   keys,
-  noWriter,
   runFile,
   runStep,
   STEP_TIMEOUT,
-  type StateWriter,
   StepTimeout,
 } from "./pipeline";
-export { fileWorkflow } from "./workflow";

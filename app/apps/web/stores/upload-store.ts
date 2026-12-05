@@ -74,7 +74,9 @@ export const useUploadStore = create<State>()((set, get) => {
       sources.get(key)?.unsubscribe();
       sources.delete(key);
       const status = get().uploads[key]?.status;
-      const open = status?.steps.some((s) => s.state === "pending" || s.state === "running");
+      // a file that could not be read keeps its later steps pending for good: that is its end, with its own error
+      const unread = status?.steps.some((s) => s.step === "extract" && (s.state === "failed" || s.state === "no_text"));
+      const open = !unread && status?.steps.some((s) => s.state === "pending" || s.state === "running");
       if (open && reopens > 0) setTimeout(() => follow(key, reopens - 1), 2000);
       // the run is over and a step never finished: say so, and offer a retry, rather than spin forever
       else if (open)

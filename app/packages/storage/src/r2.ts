@@ -1,4 +1,4 @@
-// Cloudflare R2 over its S3 API, signed with aws4fetch (small, fetch-based: fine on Vercel functions).
+// Cloudflare R2 over its S3 API, signed with aws4fetch (small, fetch-based: fine on Workers).
 // Env: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_FILES_BUCKET. Browser uploads need a CORS rule on the
 // bucket allowing PUT from the app's origin.
 import { AwsClient } from "aws4fetch";

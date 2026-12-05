@@ -1,0 +1,22 @@
+// The files Worker: the file pipelines as a Cloudflare Workflow. Nothing outside can reach it (no route, no
+// workers.dev); the app Worker starts runs through its Workflow binding. Deploy with `--env staging` or
+// `--env production`, before the app Worker.
+{
+  "name": "hulft-files",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "limits": { "cpu_ms": 300000, "subrequests": 10000 },
+  "observability": { "enabled": true },
+  "env": {
+    "staging": {
+      "workflows": [{ "name": "hulft-files-staging", "binding": "FILES", "class_name": "FileWorkflow" }]
+    },
+    "production": {
+      "vars": { "APP_ENV": "production" },
+      "workflows": [{ "name": "hulft-files", "binding": "FILES", "class_name": "FileWorkflow" }]
+    }
+  }
+}

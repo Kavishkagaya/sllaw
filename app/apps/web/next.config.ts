@@ -1,8 +1,6 @@
 import type { NextConfig } from "next";
-import { withWorkflow } from "workflow/next";
 
-// Internal packages export TypeScript source; Next compiles them. withWorkflow builds the routes that run workflow
-// steps (the file pipelines, packages/services/src/files/workflow.ts).
+// Internal packages export TypeScript source; Next compiles them.
 const config = {
   transpilePackages: [
     "@sllaw/api",
@@ -21,4 +19,4 @@ const config = {
   },
 } satisfies NextConfig;
 
-export default withWorkflow(config);
+export default config;

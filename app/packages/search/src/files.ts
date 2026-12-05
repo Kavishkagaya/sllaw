@@ -73,7 +73,7 @@ export function fileFilter(q: Pick<FileQuery, "workspaceId" | "scopes" | "fileId
 // scripts/files-collection.ts
 export const FILES = process.env.ZILLIZ_FILES_COLLECTION || "files";
 // production never falls back to staging's collection (security L1)
-if (process.env.VERCEL_ENV === "production" && !process.env.ZILLIZ_FILES_COLLECTION)
+if (process.env.APP_ENV === "production" && !process.env.ZILLIZ_FILES_COLLECTION)
   throw new Error("ZILLIZ_FILES_COLLECTION is not set in production");
 
 export function zillizFileIndex(embedder: Embedder = bgeM3, collectionName = FILES): FileIndex {

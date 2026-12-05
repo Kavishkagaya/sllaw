@@ -1,0 +1,17 @@
+{
+  "name": "@sllaw/files-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@sllaw/db": "workspace:*",
+    "@sllaw/services": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "typescript": "^7.0.2",
+    "wrangler": "4.171.0"
+  }
+}

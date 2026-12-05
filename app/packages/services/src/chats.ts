@@ -58,7 +58,7 @@ export async function moveChat(a: Signed, chatId: string, caseId: string) {
  *  case it has. A case chat's agent gets the case's title, facts and files. abortSignal is the request's: the stop button
  *  (useChat's stop) aborts the request and with it the agent, and so does a closed tab; either way the answer so far
  *  is stored. waitUntil matters only then: on a normal end the SDK holds the response open until onFinish resolves,
- *  but a stopped request has no response left to keep the function alive for the write (on Vercel). History comes
+ *  but a stopped request has no response left to keep the Worker alive for the write. History comes
  *  from the database, never from the client. Messages are stored in real ids; the chat's source handles (what the
  *  model sees instead) are stored with the answer. null when the chat or the case is not this user's. */
 export async function sendMessage(
@@ -93,6 +93,14 @@ export async function sendMessage(
     caseOffice: theCase ? (await readOffice(theCase.id)).office : null,
     chatId,
   });
+  // ask the host to stay alive now, not at the end: a Worker cancels work asked for after the client has gone.
+  // Resolved when the answer is stored, or when no answer starts.
+  let saved = () => {};
+  waitUntil(
+    new Promise<void>((done) => {
+      saved = done;
+    }),
+  );
   // every model call and search of the turn is metered for this user and chat; their writes end with the turn's
   return withUsage({ workspaceId: a.workspace.id, userId: a.user.id, task: "chat", ref: `chat:${chatId}` }, () =>
     streamChat(
@@ -101,9 +109,14 @@ export async function sendMessage(
       chat.sources ?? null,
       (m, usage, sources) =>
         waitUntil(
-          Promise.all([saveMessages(chatId, [{ ...m, usage }]), setChatSources(chatId, sources), flushUsage()]),
+          Promise.all([saveMessages(chatId, [{ ...m, usage }]), setChatSources(chatId, sources), flushUsage()]).finally(
+            saved,
+          ),
         ),
       abortSignal,
     ),
-  );
+  ).catch((e) => {
+    saved();
+    throw e;
+  });
 }

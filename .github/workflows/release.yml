@@ -1,7 +1,7 @@
-# Release to production (ci-release #90): started by hand on main, approved by the owner in the `production`
-# environment. Checks, then staging's Vercel build of this commit must be Ready, then hulft-prod is migrated, then that
-# build is promoted to hulft.app (Vercel rebuilds it with the Production variables). A failed step stops the rest; no
-# automatic rollback (Neon's restore history is the safety net).
+# Release to production (ci-release #90, cloudflare-move #109): started by hand on main, approved by the owner in the
+# `production` environment. Checks, then the staging workflow of this commit must have succeeded, then hulft-prod is
+# migrated, then this commit is built with the production publishable key and deployed to hulft.app. A failed step
+# stops the rest; no automatic rollback (`wrangler rollback --env production`; Neon's restore history for the data).
 name: release
 on:
   workflow_dispatch:
@@ -27,84 +27,51 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: production
-    # VERCEL_TOKEN is given only to the three steps that call Vercel, never to install or migrate (security M2).
-    env:
-      SHA: ${{ github.sha }}
-      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    permissions:
+      contents: read
+      actions: read
     defaults:
       run:
         working-directory: app
-        shell: bash # -eo pipefail: a failed curl fails its step at once (validators, #92)
+        shell: bash # -eo pipefail: a failed command fails its step at once (validators, #92)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Wait for staging's build of this commit
-        id: staging
+      - name: Wait for staging's deploy of this commit
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          api="https://api.vercel.com/v7/deployments?projectId=$VERCEL_PROJECT_ID&teamId=$VERCEL_ORG_ID&sha=$SHA&limit=20"
           for i in $(seq 1 45); do
-            d=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "$api" | jq -c --arg sha "$SHA" \
-              '[.deployments[] | select(.target != "production" and .meta.githubCommitRef == "main"
-                and .meta.githubCommitSha == $sha)][0] // empty')
-            state=$(jq -r '.state // empty' <<<"$d")
-            echo "staging build of ${SHA:0:8}: ${state:-not found}"
-            case "$state" in
-              READY) jq -r '"id=\(.uid)\nname=\(.name)"' <<<"$d" >>"$GITHUB_OUTPUT"; exit 0 ;;
-              ERROR|CANCELED) echo "::error::staging build is $state: nothing migrated"; exit 1 ;;
+            r=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/staging.yml/runs?head_sha=$GITHUB_SHA&branch=main" \
+              --jq '.workflow_runs[0] | "\(.status // "missing") \(.conclusion // "")"')
+            echo "staging of ${GITHUB_SHA:0:8}: $r"
+            case "$r" in
+              "completed success") exit 0 ;;
+              completed*) echo "::error::staging did not succeed: nothing migrated"; exit 1 ;;
             esac
             sleep 20
           done
-          echo "::error::staging build of $SHA not Ready within 15 minutes: nothing migrated"; exit 1
+          echo "::error::staging of $GITHUB_SHA not done within 15 minutes: nothing migrated"; exit 1
       - uses: ./.github/actions/setup
       - name: Migrate hulft-prod
         run: pnpm --filter @sllaw/db migrate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      # A preview can't be promoted as it is: Vercel builds a new production deployment from it with the Production
-      # variables. This is the call `vercel promote --yes` makes for a preview (packages/cli/src/commands/promote/
-      # request-promote.ts); the CLI itself fails first with the team-scoped token ("User not found", run 46249515415).
-      - name: Promote to hulft.app
-        id: promote
+      - uses: ./.github/actions/deploy
+        with:
+          environment: production
+          clerk-publishable-key: ${{ vars.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Check hulft.app's Worker is this commit
+        working-directory: app/apps/web
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          DPL: ${{ steps.staging.outputs.id }}
-          NAME: ${{ steps.staging.outputs.name }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          auth="Authorization: Bearer $VERCEL_TOKEN"
-          body=$(jq -nc --arg id "$DPL" --arg name "$NAME" \
-            '{deploymentId: $id, name: $name, target: "production", meta: {action: "promote"}}')
-          new=$(curl -sS --fail-with-body -X POST -H "$auth" -H "Content-Type: application/json" \
-            "https://api.vercel.com/v13/deployments?teamId=$VERCEL_ORG_ID" -d "$body" | jq -r .id)
-          echo "production build $new from $DPL"
-          for i in $(seq 1 45); do
-            state=$(curl -fsS -H "$auth" "https://api.vercel.com/v13/deployments/$new?teamId=$VERCEL_ORG_ID" | jq -r .readyState)
-            echo "production build: $state"
-            case "$state" in
-              READY) break ;;
-              ERROR|CANCELED) echo "::error::production build $new is $state: hulft.app unchanged"; exit 1 ;;
-            esac
-            sleep 20
-          done
-          [ "$state" = READY ] || { echo "::error::production build $new not Ready within 15 minutes"; exit 1; }
-          # The project does not auto-assign its custom domains (autoAssignCustomDomains false), so a Ready production
-          # build takes hulft.app only when promoted: the call the CLI makes for a production deployment (no rebuild).
-          curl -sS --fail-with-body -X POST -H "$auth" -H "Content-Type: application/json" -d '{}' \
-            "https://api.vercel.com/v10/projects/$VERCEL_PROJECT_ID/promote/$new?teamId=$VERCEL_ORG_ID" >/dev/null
-          echo "promoted $new to hulft.app"
-      - name: Check hulft.app serves this commit
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: |
-          t="teamId=$VERCEL_ORG_ID"
-          for i in $(seq 1 12); do
-            id=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v4/aliases/hulft.app?$t" | jq -r .deploymentId)
-            got=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v13/deployments/$id?$t" | jq -r .meta.githubCommitSha)
-            echo "hulft.app: $id at ${got:0:8}"
-            [ "$got" = "$SHA" ] && exit 0
-            sleep 10
-          done
-          echo "::error::hulft.app serves $got, not $SHA"; exit 1
+          got=$(pnpm exec wrangler deployments status --env production --json | jq -r '.annotations["workers/message"]')
+          echo "live: $got"
+          [ "$got" = "$GITHUB_SHA" ] || { echo "::error::hulft.app runs $got, not $GITHUB_SHA"; exit 1; }
+          pnpm exec wrangler versions list --env production | tail -12
+          curl -fsS -o /dev/null -w "hulft.app: %{http_code}\n" https://hulft.app/sign-in
