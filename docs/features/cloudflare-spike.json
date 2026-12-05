@@ -1,7 +1,7 @@
 {
   "title": "Spike: can the whole app run on Cloudflare?",
   "slug": "cloudflare-spike",
-  "status": "agreed",
+  "status": "merged",
   "branch": "app/cloudflare-spike",
   "issue": 108,
   "neon_branch": null,
@@ -41,6 +41,7 @@
     {"date": "2026-12-05", "note": "d3 PASS after the stop-save fix (version bfda2502; chat 5862bae1 shows '3 searches' after reload). Local reference: Node saves a stopped answer, Bun never aborts. pnpm dev now runs on Bun (c14fc81, user). Next: d4 with a small separate files Worker holding the Workflow, d5, d6."},
     {"date": "2026-12-05", "note": "d2 PASS also deployed (/ loaded in the d5 run). d4 PASS: files 50f4309d, 5654e64e, bc9ff4bb, then 609cf5dd + 2fa760c3 together; all done on attempt 1; Workflow CPU 268, 799, 403, 462, 390 ms; list went Reading to Ready without reload; scratchpad d4-files.png. d5 recorded. d6: report in docs/APP.md (GO, 4-5 days). Spend $0.054."},
     {"date": "2026-12-05", "note": "Teardown: 5 test files removed (blobs gone, 0 vectors), CORS back to its 3 origins (preflights checked), both Workers and the Workflow deleted (404), Neon branch deleted, .env.local back on sllaw-app main."},
-    {"date": "2026-12-05", "note": "Commit e9cc346 (downloads rule + guard wording) is not spike code: cherry-pick it to main."}
+    {"date": "2026-12-05", "note": "Commit e9cc346 (downloads rule + guard wording) is not spike code: cherry-pick it to main."},
+    {"date": "2026-12-05", "note": "Findings pushed to main (user). The downloads rule is in these docs; e9cc346's guard.py wording goes with the move's brief, since code on main needs validation. Closed."}
   ]
 }
