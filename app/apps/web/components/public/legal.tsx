@@ -10,7 +10,7 @@ const effective = new Date(`${LEGAL_VERSION}T00:00:00Z`).toLocaleDateString("en-
   timeZone: "UTC",
 });
 
-export const CONTACT = "privacy@hulft.app";
+export const CONTACT = "support@hulft.app";
 
 export function LegalPage({
   eyebrow,

@@ -172,6 +172,7 @@ describe("site name and auth pages in search (site-name)", () => {
     expect(paths).not.toContain("/sign-in");
     expect(paths).not.toContain("/sign-up");
     expect(paths).toContain("/");
+    expect(paths).toContain("/contact");
   });
 
   it("lists each year a kind has a law in, and no future year", () => {

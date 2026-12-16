@@ -226,6 +226,7 @@ export const sitePaths = () => [
   "/pricing",
   "/privacy",
   "/terms",
+  "/contact",
   "/library",
   ...KINDS.map((k) => `/library/${k.slug}`),
 ];
