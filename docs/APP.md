@@ -293,6 +293,26 @@ in v1; an entity graph can be built later from the same per-file JSON.
   www, under old `?hash` addresses. Likely, not confirmed: the Dec 3-5 402s. Icons now come from `apps/web/public`
   at fixed addresses; indexing of the home page requested again after the release. The library's pages keep the
   `?hash` links (same files). Not checked: the search result itself; check again after 2026-12-19.
+  **Search Console 2026-12-16** (28 days, data to Dec 14): 97 clicks, 22.5K impressions, CTR 0.4%, position 27.4,
+  all /library. Sri Lanka alone: 65 clicks, 2.77K impressions, CTR 2.3%, position 8.7 (page one, few clicks); the
+  rest is foreign noise (US 3,304 impressions, India 1,874, Pakistan 1,014 on "gross indecency", "knife legislation").
+  Mobile 15.5K impressions / 35 clicks, desktop 6.9K / 61. Daily impressions peaked Dec 10 (4,255) and fell to 855 on
+  Dec 14 (cause not checked). Sri Lankan queries with no click: "article 12 of sri lanka constitution" 15 impressions,
+  "article 126 ..." 9; the section titles start "Article 100, Constitution of the Democratic Socialist Republic of Sri
+  Lanka (as amended up to the Twenty First Amendment)" and are cut before the subject. Page indexing (Dec 11): 66.9K
+  indexed, 20.2K not: 18,951 discovered-not-indexed, 870 "other 4xx" (all `/sign-up?redirect_url=/library/...`, crawled
+  Dec 5 in the 402 days, harmless), 359 noindex, 33 crawled-not-indexed, 13 404. Seen on /library/constitution-21/100
+  (the top page), to verify: the HTML Google gets holds the blur placeholders ("Amendment Act, No. 00 of 0000",
+  "Placeholder v Placeholder"); "Never amended" next to a footnote "Inserted by the Fifteenth Amendment"; a raw
+  `$^{77}$` in the text. **Conversion (hulft-prod, same day):** 2 non-admin sign-ups (weeks of Nov 30 and
+  Dec 7), one of them the owner's own (user, 2026-12-16): so 1 real sign-up, no chat. (`onboarded_at`
+  null says nothing: the welcome tour shipped 2026-12-16, and migration 0012 only backfilled users with a case.)
+  **Cost of an answer (hulft-prod usage_events, 2026-12-16):** 9 chat messages, 61 LLM calls (deepseek-v4.1-flash),
+  $0.0665 billed: about $0.007 an answer (avg call $0.0011, p90 $0.0018); embeds $0. Small sample (owner's chats).
+  Per one-question chat: $0.002 to $0.024 (the dearest: 19 steps, 965K input tokens, 872K of them cached on
+  deepinfra). Cheap only because of the cache: the same 965K at the fallbacks' list $0.30/M (fireworks, togetherai)
+  is about $0.29 + output. Gateway, whole team, Nov 16 - Dec 16: deepinfra $3.67 (5,127 calls, 18.3M in, 1.8M out),
+  vertex $0.17, deepseek $0.11, mistral $0.06 (dev, evals and prod together). Not checked: why (stuck on setting-up, or left at the welcome tour).
   **Dashboard "deploy from GitHub" for the whole repo, checked 2026-12-05 (not deployed):** the form's defaults (project
   sllaw, no build command, `npx wrangler deploy`) don't work: no wrangler config at the root, `main` has only
   `apps/web` (the library Worker is on its branch), and without a config wrangler auto-configures and opens a PR,
@@ -667,6 +687,24 @@ in v1; an entity graph can be built later from the same per-file JSON.
   month calendar.
 - **Drafting:** later. v1 documents are markdown.
 - **Users:** reach lawyers once a working base exists.
+- **Guest questions (user, 2026-12-16, brief guest-questions, #119):** a visitor without an account asks one question
+  and gets the main agent's cited answer, streamed on `/ask` (noindex, one address, nothing stored: no chat or message
+  rows). The landing's hero box (and a floating one once it scrolls away) and a bar the library Worker adds to every
+  section page (`askBar`, apps/library/worker; signed-out readers only, by Clerk's `__client_uat` cookie) open
+  `/ask?q=…[&section=<law slug>/<section>]`. `POST /api/guest` (public) → `askAsGuest` (services/guest.ts), in order,
+  each before any model call: Turnstile (the contact form's widget and `human()`), one question per browser (cookie
+  `hulft_asked`, a year), 5 a day per address (`guest_asks`: an HMAC of the address keyed by `TURNSTILE_SECRET_KEY`,
+  rows deleted after a day), then the Guest plan's spend. A refusal is 429 `{reason}` and the page sends the visitor to
+  sign up with the question (`/chats?ask=`, kept through setting-up and the welcome tour, sent as the new chat's first
+  message). **One pot:** every guest answer is metered (task chat, ref `guest`) to one shared user and workspace
+  (`clerk_id` `guest`, migration 0013) on the plan `guest`: `spend_month` 1 USD, edited in plan_limits like Free's
+  (cached a minute); answers already running can overshoot it. The section's name comes from the corpus
+  (`sectionContext`), never from the client. Cited sections open `/library/...`; judgments and gazettes ask for sign-up.
+  Measured on the agent database: one answer $0.0026 (Article 126 time limit, 9 citations checked). Dev uses
+  Cloudflare's Turnstile test keys (always pass; the test secret accepts only the dummy token, so a send without one is
+  still refused). **Release order:** one library Worker serves both hulft.app and staging, so deploy it only after the
+  release that brings `/ask` to hulft.app, or production readers get a bar that leads to a 404.
+  The Guest user is a row in `users`: a count of sign-ups or users leaves out `clerk_id = 'guest'`.
 
 ## Moving the whole app to Cloudflare (spike #108, 2026-12-05): GO, about a day
 
