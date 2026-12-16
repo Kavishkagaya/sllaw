@@ -86,11 +86,14 @@ export function Chat({
   fresh,
   caseId,
   caseTitle,
+  first,
 }: {
   id: string;
   title?: string;
   initial: ChatMessage[];
   fresh?: boolean;
+  /** a question to send as this new chat's first message (a visitor's, carried through sign-up: guest-questions) */
+  first?: string;
   caseId?: string;
   caseTitle?: string;
 }) {
@@ -137,46 +140,7 @@ export function Chat({
   // order of first citation: its place is its number
   // `known`: every law section the agent's tools returned (search, read, amendment check), with its law and text, so the
   // Sources list groups a citation the moment it lands, with no request (a request per citation made each one late)
-  const { loaded, cites, known, kinds } = useMemo(() => {
-    const loaded = new Set<string>();
-    const cites: Cite[] = [];
-    const known = new Map<number, Known>();
-    const add = (c: Known) => known.set(c.chunkId, { ...known.get(c.chunkId), ...c });
-    for (const m of messages)
-      for (const p of m.parts) {
-        if (p.type === "tool-search" && p.state === "output-available" && Array.isArray(p.output))
-          for (const c of p.output) {
-            if ("passage" in c) {
-              add({ ...c, text: c.passage });
-              loaded.add(`s:${c.chunkId}`); // a judgment hit comes whole: it was read
-            } else add(c);
-          }
-        if (p.type === "tool-read" && p.state === "output-available" && Array.isArray(p.output))
-          for (const c of p.output) {
-            loaded.add(`s:${c.chunkId}`);
-            add(c);
-          }
-        if (p.type === "tool-asOf" && p.state === "output-available" && p.output) {
-          add(p.output.chunk);
-          loaded.add(`s:${p.output.chunk.chunkId}`);
-          for (const ch of p.output.changes) if (ch.byChunk != null) loaded.add(`s:${ch.byChunk}`); // its clause was shown
-        }
-        if (p.type === "tool-fileRead" && p.state === "output-available")
-          for (const f of readFiles(p.output)) {
-            loaded.add(`f:${f.file}`);
-            for (const c of f.chunks) loaded.add(`c:${c.chunk}`);
-          }
-        if (p.type === "text" && m.role === "assistant")
-          for (const x of p.text.matchAll(CITE)) {
-            const c = citeOf(x);
-            if (!cites.some((y) => y.key === c.key)) cites.push(c);
-          }
-      }
-    // each law chunk's kind (law, regulation, judgment) for its chip's icon: from the doc the tools returned it in
-    const kinds = new Map<string, SourceKind>();
-    for (const [id, k] of known) if (k.docKey) kinds.set(`s:${id}`, sourceKind(k.docKey));
-    return { loaded, cites, known, kinds };
-  }, [messages]);
+  const { loaded, cites, known, kinds } = useMemo(() => sourcesOf(messages), [messages]);
   const numbers = useMemo(() => new Map(cites.map((c, i) => [c.key, i + 1])), [cites]);
 
   // follow the newest text only while the lawyer is at the end of the thread; scrolled up to read, the view stays
@@ -242,12 +206,27 @@ export function Chat({
     if (busy) setSince(Date.now());
   }, [busy]);
   const empty = messages.length === 0;
-  const ask = (text: string, playbook?: string) => {
+  const ask = (text: string, playbook?: string, carried = false) => {
     stick.current = true;
     send(id, text, caseId, playbook);
-    // a fresh chat takes its own URL on its first message; Next syncs its router with pushState (no request)
-    if (fresh && !location.pathname.endsWith(id)) history.pushState(null, "", `${location.pathname}/${id}`); // /chats → /chats/<id>
+    // a fresh chat takes its own URL on its first message; Next syncs its router with push/replaceState (no request)
+    // when the state is null. A carried question replaces /chats?ask=, so Back from the chat does not ask it again.
+    if (fresh && !location.pathname.endsWith(id))
+      history[carried ? "replaceState" : "pushState"](null, "", `${location.pathname}/${id}`); // /chats → /chats/<id>
   };
+  const asked = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, on the first render of a fresh chat
+  useEffect(() => {
+    if (!fresh || !first || asked.current || chat.messages.length) return;
+    asked.current = true;
+    // once a minute per tab: a second render of /chats?ask= (Skip clicked twice on the welcome tour) is a new Chat
+    const key = `asked:${first}`;
+    if (Date.now() - Number(sessionStorage.getItem(key) ?? 0) < 60_000) return;
+    sessionStorage.setItem(key, String(Date.now()));
+    // a tick later: Next's router writes its own URL (/chats?ask=) in a mount effect that runs after this one, and a
+    // URL set before it is undone at the next router refresh (the page fell back to an empty /chats mid-answer)
+    setTimeout(() => ask(first, undefined, true));
+  }, []);
 
   // what the citation chips read (their numbers, whether read, the open action): a context, so the renderers Streamdown
   // gets stay the same object for the whole stream and its blocks (and their word fade) are not redrawn per word
@@ -531,9 +510,53 @@ const Question = memo(function Question({ parts }: { parts: ChatMessage["parts"]
 // new words fade in while an answer streams (Streamdown's animate plugin; its keyframes come from streamdown/styles.css)
 const ANIMATE = { animation: "fadeIn", sep: "word", duration: 200 } as const;
 
+/** What a chat's messages read and cite: the sources the agent read in full (`loaded`: a citation of anything else is
+ *  unverified), every citation in order of first use, every law section the tools returned (`known`), and each cited
+ *  chunk's kind. Also the public answer page's (guest-questions). */
+export function sourcesOf(messages: ChatMessage[]) {
+  const loaded = new Set<string>();
+  const cites: Cite[] = [];
+  const known = new Map<number, Known>();
+  const add = (c: Known) => known.set(c.chunkId, { ...known.get(c.chunkId), ...c });
+  for (const m of messages)
+    for (const p of m.parts) {
+      if (p.type === "tool-search" && p.state === "output-available" && Array.isArray(p.output))
+        for (const c of p.output) {
+          if ("passage" in c) {
+            add({ ...c, text: c.passage });
+            loaded.add(`s:${c.chunkId}`); // a judgment hit comes whole: it was read
+          } else add(c);
+        }
+      if (p.type === "tool-read" && p.state === "output-available" && Array.isArray(p.output))
+        for (const c of p.output) {
+          loaded.add(`s:${c.chunkId}`);
+          add(c);
+        }
+      if (p.type === "tool-asOf" && p.state === "output-available" && p.output) {
+        add(p.output.chunk);
+        loaded.add(`s:${p.output.chunk.chunkId}`);
+        for (const ch of p.output.changes) if (ch.byChunk != null) loaded.add(`s:${ch.byChunk}`); // its clause was shown
+      }
+      if (p.type === "tool-fileRead" && p.state === "output-available")
+        for (const f of readFiles(p.output)) {
+          loaded.add(`f:${f.file}`);
+          for (const c of f.chunks) loaded.add(`c:${c.chunk}`);
+        }
+      if (p.type === "text" && m.role === "assistant")
+        for (const x of p.text.matchAll(CITE)) {
+          const c = citeOf(x);
+          if (!cites.some((y) => y.key === c.key)) cites.push(c);
+        }
+    }
+  // each law chunk's kind (law, regulation, judgment) for its chip's icon: from the doc the tools returned it in
+  const kinds = new Map<string, SourceKind>();
+  for (const [id, k] of known) if (k.docKey) kinds.set(`s:${id}`, sourceKind(k.docKey));
+  return { loaded, cites, known, kinds };
+}
+
 /** An earlier answer never renders again (its parts are the same object, it is not live): props that change per token
  *  (loaded, since) are ignored for it. Only the streaming answer updates. */
-const Answer = memo(AnswerView, (a, b) =>
+export const Answer = memo(AnswerView, (a, b) =>
   !a.live && !b.live
     ? a.parts === b.parts && a.caseId === b.caseId && a.onOpen === b.onOpen
     : a.parts === b.parts && a.live === b.live && a.loaded === b.loaded && a.since === b.since && a.caseId === b.caseId,
@@ -699,7 +722,7 @@ function useGroups(cites: Cite[], known: Map<number, Known>, caseId?: string): G
 }
 
 /** What a citation chip needs from its chat (Chat provides it). */
-const CiteInfo = createContext<{
+export const CiteInfo = createContext<{
   chatId: string;
   loaded: Set<string>;
   numbers: Map<string, number>;
@@ -771,7 +794,7 @@ function CiteLink({ href, children }: { href?: string; children?: React.ReactNod
 }
 
 // Streamdown's renderers: one object for every answer, never rebuilt (a new one redraws every block)
-const components = { img: SafeImg, a: CiteLink };
+export const components = { img: SafeImg, a: CiteLink };
 
 /** A citation chip in an answer: solid while its source is open in this chat's panel. It reads the open citation from
  *  the store itself, so it updates even where Streamdown keeps a rendered block. */
