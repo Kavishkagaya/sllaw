@@ -298,3 +298,14 @@ export const usageEvents = pgTable(
   // (user_id, at): a user's counters since midnight or the 1st (services/limits.ts)
   (t) => [index().on(t.workspaceId, t.at), index().on(t.userId, t.at), uniqueIndex().on(t.idem)],
 );
+
+// Guest questions (guest-questions): one row per question a visitor without an account asked, by a keyed hash of
+// their IP address (never the address), for the per-address daily cap; rows older than a day are deleted.
+export const guestAsks = pgTable(
+  "guest_asks",
+  {
+    ipHash: text("ip_hash").notNull(),
+    at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.ipHash, t.at)],
+);
