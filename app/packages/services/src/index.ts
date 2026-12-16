@@ -4,6 +4,7 @@ export * from "./admin";
 export * from "./agent";
 export * from "./cases";
 export * from "./chats";
+export * from "./contact";
 export * from "./corpus";
 export * from "./files";
 export * from "./limits";

@@ -10,6 +10,7 @@ const isPublic = createRouteMatcher([
   "/coverage",
   "/privacy",
   "/terms",
+  "/contact",
   "/library(.*)",
   "/sitemap.xml",
   "/robots.txt",
@@ -27,6 +28,9 @@ export default clerkMiddleware(
     if (!isPublic(req)) await auth.protect();
     const headers = new Headers(req.headers);
     headers.set("x-path", req.nextUrl.pathname + req.nextUrl.search);
+    // a public page never sends a signed-in lawyer to the welcome tour (trpc/server.ts, proper-website)
+    if (isPublic(req)) headers.set("x-public", "1");
+    else headers.delete("x-public");
     const res = NextResponse.next({ request: { headers } });
     // keep staging out of search results (its /library and the Clerk webhook are outside Cloudflare Access) (cloudflare-move #109)
     if (req.headers.get("host")?.startsWith("staging.")) res.headers.set("x-robots-tag", "noindex");

@@ -5,6 +5,7 @@ import {
   deleteUser,
   deleteWorkspace,
   deleteWorkspaceUser,
+  markOnboarded,
   upsertUser,
   upsertWorkspace,
   upsertWorkspaceUser,
@@ -84,3 +85,6 @@ export async function accountOf(clerkUserId: string, clerkOrgId: string | null) 
   const workspace = workspaces.find((w) => w.clerkId === clerkOrgId) ?? null;
   return { user, workspaces, workspace };
 }
+
+/** The welcome tour is done: finished or skipped (proper-website). */
+export const finishOnboarding = (account: Account) => markOnboarded(account.user.id);

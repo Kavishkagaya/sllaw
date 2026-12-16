@@ -1,5 +1,5 @@
 // Users, workspaces and their members. Writes are upserts by clerk_id: Clerk webhooks arrive in any order and retry.
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "./client";
 import { users, workspaces, workspaceUsers } from "./schema";
 
@@ -45,6 +45,14 @@ export async function deleteWorkspaceUser(workspaceClerkId: string, userClerkId:
   const [u] = await db.select({ id: users.id }).from(users).where(eq(users.clerkId, userClerkId));
   if (w && u)
     await db.delete(workspaceUsers).where(and(eq(workspaceUsers.workspaceId, w.id), eq(workspaceUsers.userId, u.id)));
+}
+
+/** The welcome tour is done (finished or skipped): kept as the first time, never moved. */
+export async function markOnboarded(userId: string) {
+  await db
+    .update(users)
+    .set({ onboardedAt: new Date() })
+    .where(and(eq(users.id, userId), isNull(users.onboardedAt)));
 }
 
 export async function userByClerkId(clerkId: string) {
