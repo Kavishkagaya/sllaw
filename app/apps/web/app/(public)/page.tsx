@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { MarkParts } from "@/components/brand";
-import { CoverageStats } from "@/components/public/coverage-stats";
+import { type Counts, CoverageStats } from "@/components/public/coverage-stats";
 import { HeroChat } from "@/components/public/hero-chat";
 import { JsonLd } from "@/components/public/json-ld";
 import { LandingMotion, MOTION_FLAG } from "@/components/public/landing-motion";
@@ -28,6 +28,7 @@ export default async function Landing() {
       <script dangerouslySetInnerHTML={{ __html: MOTION_FLAG }} />
       <LandingMotion />
       <Hero />
+      <HowItWorks counts={counts} />
       <CaseSection />
       <AtWork />
       <section
@@ -88,6 +89,7 @@ export default async function Landing() {
         </div>
       </section>
       <Faq />
+      <About />
       <section className="relative overflow-hidden bg-[#7d1d2c] text-white">
         <div
           aria-hidden
@@ -495,6 +497,88 @@ function Faq() {
             <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{a}</p>
           </details>
         ))}
+      </div>
+    </section>
+  );
+}
+
+const STEPS = [
+  ["Ask", "Type the question as you would put it to a senior, in English, Sinhala or Tamil."],
+  ["Read the answer", "Every point cites the section, or the page of your papers, it rests on."],
+  ["Open the law", "One click shows the section as it stands today, and what changed it and when."],
+] as const;
+
+const num = (v: number | undefined) => (v == null ? "—" : v.toLocaleString("en-GB"));
+
+/** How it works in three steps, with the size of the library beside it (proper-website). */
+function HowItWorks({ counts }: { counts: Counts }) {
+  const stats = [
+    [num(counts?.acts), "Acts and Laws"],
+    [num(counts?.amendments), "Amendments followed"],
+    [num(counts?.judgments), "Judgments"],
+  ];
+  return (
+    <section id="how" className="border-b">
+      <div className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-20">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div data-reveal>
+            <Eyebrow>How it works</Eyebrow>
+            <h2 className={`${h2} max-w-[560px]`}>Ask. Read. Open the law.</h2>
+          </div>
+          <dl data-reveal style={v({ "--i": 1 })} className="flex flex-wrap gap-x-10 gap-y-4">
+            {stats.map(([value, label]) => (
+              <div key={label}>
+                <dt className="label-mono order-2 text-[10.5px] text-muted-foreground">{label}</dt>
+                <dd className="text-3xl font-semibold tracking-[-0.03em] tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <ol className="mt-10 grid gap-px overflow-hidden rounded-2xl border bg-border md:grid-cols-3">
+          {STEPS.map(([title, text], i) => (
+            <li key={title} data-reveal style={v({ "--i": i })} className="flex flex-col gap-2 bg-card px-7 py-7">
+              <span className="font-mono text-xs text-primary">0{i + 1}</span>
+              <h3 className="text-xl font-semibold tracking-[-0.02em]">{title}</h3>
+              <p className="text-[15px] leading-relaxed text-muted-foreground">{text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+/** Who we are, and a way to reach us (proper-website). */
+function About() {
+  return (
+    <section id="about" className="border-t">
+      <div className="mx-auto flex max-w-[1200px] flex-wrap gap-12 px-4 py-20 sm:px-6 sm:py-26">
+        <div data-reveal className="min-w-0 flex-[1_1_440px]">
+          <Eyebrow>Who we are</Eyebrow>
+          <h2 className={`${h2} max-w-[520px]`}>Built in Sri Lanka, for Sri Lankan lawyers.</h2>
+          <p className="mt-5 max-w-[520px] text-[17px] leading-relaxed text-muted-foreground">
+            Hulft is made here, by people who saw how long it takes to find the law as it stands: the Act, every
+            amendment since, the cases on it. We built the colleague we wanted for that work, and we hold it to one
+            rule: an answer is only as good as the section it cites.
+          </p>
+        </div>
+        <div
+          data-reveal
+          style={v({ "--i": 1 })}
+          className="flex min-w-0 flex-[1_1_380px] flex-col justify-center gap-4 rounded-2xl border bg-card p-7 sm:p-8"
+        >
+          <Eyebrow>Talk to us</Eyebrow>
+          <p className="text-2xl font-semibold tracking-[-0.025em]">A question, a law that is missing, an idea?</p>
+          <p className="text-[15px] leading-relaxed text-muted-foreground">We read every message and write back.</p>
+          <div className="mt-2 flex flex-wrap gap-3">
+            <Link href="/contact" className={cta}>
+              Write to us
+            </Link>
+            <a href="mailto:support@hulft.app" className={ctaQuiet}>
+              support@hulft.app
+            </a>
+          </div>
+        </div>
       </div>
     </section>
   );
