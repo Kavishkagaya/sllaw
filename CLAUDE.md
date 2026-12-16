@@ -134,6 +134,8 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
   check each changed thing as a lawyer would (click it, read the result with a targeted eval) before telling the user
   it is ready; "typecheck passes" is not "it works". The user looks second, not first. Walk every kind of case the
   view can show, not one example (a law citation: an amended section, an amending section, a never-amended one; 2026-11-15).
+  A public page's actions are walked signed out, in a fresh session (2026-12-16: the contact form was walked signed in
+  and passed, while every visitor's send was redirected to sign-in).
   A dependency patch bump is not a UI change: checks, a production build and the pages loading are its check, no walk
   (user, 2026-11-17). Neither is an ETL change (links, text): it is checked in kb with the query the app's view runs, no
   browser, and its brief's scenarios are written that way (user, 2026-11-17).
@@ -154,6 +156,9 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
 - **Test the app the way a lawyer talks** (user, 2026-11-11): plain questions about the case and its people
   ("the Perera Traders demand"), never file names, ids or our own terms ("card", "field", "fileEdit"), and no
   invented facts that contradict the documents just to provoke the agent.
+- **A demo that plays itself runs at reading pace** (user, 2026-12-16, on the welcome tour: "too fast, user can't
+  understand"): an answer streams at about 300 words a minute, each step pauses long enough to read, and the result
+  holds for seconds before moving on; the length shown ("About a minute") matches what it plays.
 - **A Hulft answer is evidence only with its citations** (user, 2026-11-21, after a review with 0 citations was
   reported as "no serious risk"): before quoting or relying on an answer, check its "N citations checked" line; an
   answer with none is a defect to report, not a finding.
@@ -319,3 +324,8 @@ one, and record dead ends and what was *not* checked.
   Stop a page from the call it makes: `trpc/server.ts` turns "account not synced yet" into a redirect to
   `/setting-up`. A server `.catch` that swallows errors needs `unstable_rethrow(e)`, or it eats Next's redirect.
 - **Legacy-font Sinhala listed as English** (act:54/2007, act:7/2006): nothing flags it yet.
+- **A local sign-up never reaches the agent database** (2026-12-16): Clerk dev's webhook goes to staging, so a new
+  account sits on "Setting up your office" forever. For a walk, fetch the user and memberships from Clerk's API and pass
+  them to `syncClerkEvent` (a throwaway script in `packages/services/scripts/`, deleted after).
+- **A stale `apps/web/app/.well-known/workflow` breaks `opennextjs-cloudflare build`** (2026-12-16: ignored files left by
+  the old Vercel Workflow plugin, "Can't resolve ... files/workflow.ts"): move it aside; CI's clean checkout never has it.
