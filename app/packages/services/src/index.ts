@@ -7,6 +7,7 @@ export * from "./chats";
 export * from "./contact";
 export * from "./corpus";
 export * from "./files";
+export * from "./guest";
 export * from "./limits";
 export * from "./new-case";
 export * from "./office";

@@ -11,6 +11,8 @@ const isPublic = createRouteMatcher([
   "/privacy",
   "/terms",
   "/contact",
+  "/ask", // a visitor's question and its answer (guest-questions)
+  "/api/guest",
   "/library(.*)",
   "/sitemap.xml",
   "/robots.txt",

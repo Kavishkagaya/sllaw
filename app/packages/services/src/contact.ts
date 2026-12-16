@@ -19,10 +19,11 @@ const binding = () =>
 
 export class ContactError extends Error {}
 
-/** Turnstile's server-side check of the token the widget gave the browser (one use, five minutes). */
-async function human(token: string, ip: string | null) {
+/** Turnstile's server-side check of the token the widget gave the browser (one use, five minutes); false when no secret
+ *  is set. Also guest questions' (guest.ts). */
+export async function human(token: string, ip: string | null) {
   const secret = process.env.TURNSTILE_SECRET_KEY;
-  if (!secret) throw new ContactError("The form is not set up yet.");
+  if (!secret) return false;
   const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
     method: "POST",
     headers: { "content-type": "application/json" },

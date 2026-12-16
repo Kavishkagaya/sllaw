@@ -343,5 +343,6 @@ export const createCaller = createCallerFactory(appRouter);
 export type { ChatMessage, FileEvent, FileStatus, FileStreamEvent, StepStatus } from "@sllaw/services";
 export { LEGAL_VERSION } from "@sllaw/services";
 export { chatRoute } from "./chat";
+export { GUEST_COOKIE, guestRoute } from "./guest";
 export { createContext } from "./trpc";
 export { clerkWebhook } from "./webhooks";
