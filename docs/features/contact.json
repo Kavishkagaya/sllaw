@@ -1,0 +1,36 @@
+{
+  "title": "Contact",
+  "slug": "contact",
+  "status": "dropped",
+  "branch": "app/contact",
+  "issue": null,
+  "neon_branch": false,
+  "preview": true,
+  "goal": "We don't have any contact information: give the public site one way to reach us, support@hulft.app, from every page.",
+  "for_whom": "A lawyer (or anyone) on hulft.app who has a question, found a law missing or wrong, or has an account problem.",
+  "done_check": [
+    {"id": "d1", "check": "Every public page's footer has a 'Contact' link to /contact; /contact shows support@hulft.app as a mailto link and says, in a few plain lines, what to write about (a question about Hulft, a law missing or wrong, an account problem), with no reply-time promise. It is in the sitemap and reads well on a phone."},
+    {"id": "d2", "check": "The Privacy and Terms pages give support@hulft.app wherever they gave privacy@hulft.app; privacy@ appears nowhere on the site."}
+  ],
+  "scenarios": [
+    {"id": "s1", "steps": "Signed out, open the library, scroll to the footer, click Contact, click the address.",
+     "expect": "Lands on /contact; the address opens a new email to support@hulft.app."},
+    {"id": "s2", "steps": "Open /privacy and /terms and read each place they say how to reach us.",
+     "expect": "Each says support@hulft.app."}
+  ],
+  "out_of_scope": [
+    "A contact form or anything that stores messages.",
+    "A contact link inside the signed-in app.",
+    "Phone, address, social links, a promised reply time.",
+    "Setting up the support@hulft.app mailbox (the user does that)."
+  ],
+  "decisions": [
+    {"date": "2026-11-30", "note": "Address support@hulft.app; footer link + a /contact page; one address everywhere, so the legal pages move from privacy@ to support@ (user)."},
+    {"date": "2026-11-30", "note": "Changing the address is not a change to the terms: LEGAL_VERSION stays, nobody re-accepts."},
+    {"date": "2026-11-30", "note": "UI only, no database: no Neon branch (neon_branch false). Preview before sign-off (user)."}
+  ],
+  "progress": [
+    {"date": "2026-11-30", "note": "Scoped with the user in two rounds."},
+    {"date": "2026-12-16", "note": "Dropped: folded into proper-website (user: one brief for onboarding, a contact form and landing content)."}
+  ]
+}
