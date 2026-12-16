@@ -767,6 +767,10 @@ Only hosting moved: Neon, R2, Zilliz, Clerk are as before, and every model call 
   `/library`, its sitemaps and law pages 200. The app's pages also answer `noindex`.
 - **A build by hand comes from a clean copy** (`git archive HEAD`): Next copies `.env.local` into the Worker, so
   `scripts/no-env.mjs` (wrangler's build command) refuses a deploy of a build that holds env-file values.
+  Without a download (2026-12-16, proper-website): `git archive HEAD | tar -x -C ~/.cache/sllaw-clean`, then hard-link
+  each `node_modules` of `app/` into it (`cp -al`; `pnpm install --offline` misses tarballs, and /tmp is another disk so
+  links fail there); build with `NODE_ENV=production` and the environment's Clerk publishable key, deploy as above.
+  Staging is behind Access: time or walk it in the owner's Chrome (Navigation Timing), not curl (it gets the login 302).
 - **Cutover to hulft.app** (done 2026-12-05): apex CNAME to Vercel deleted, www a proxied `A 192.0.2.1` record with a
   Redirect Rule to hulft.app, `*.hulft.app` CNAME deleted, `sllaw.vercel.app` out of `sllaw-files` CORS; Clerk's
   CNAMEs stayed. Learned: delete a record that holds a custom domain's name **before** approving the release (deleted
