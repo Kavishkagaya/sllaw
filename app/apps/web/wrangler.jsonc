@@ -22,7 +22,9 @@
           "class_name": "FileWorkflow",
           "script_name": "hulft-files-staging"
         }
-      ]
+      ],
+      // the contact form's email (proper-website): unrestricted, so the support inbox stays a secret (CONTACT_TO)
+      "send_email": [{ "name": "EMAIL" }]
     },
     "production": {
       "vars": { "APP_ENV": "production" },
@@ -34,7 +36,8 @@
           "class_name": "FileWorkflow",
           "script_name": "hulft-files-production"
         }
-      ]
+      ],
+      "send_email": [{ "name": "EMAIL" }]
     }
   }
 }

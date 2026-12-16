@@ -61,6 +61,7 @@ export function SiteFooter() {
           ["/pricing", "Pricing"],
           ["/privacy", "Privacy"],
           ["/terms", "Terms"],
+          ["/contact", "Contact"],
         ].map(([href, label]) => (
           <Link key={href} href={href!} className="flex min-h-11 items-center hover:text-foreground">
             {label}
