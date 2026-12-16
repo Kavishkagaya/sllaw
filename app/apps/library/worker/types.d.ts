@@ -14,3 +14,11 @@ interface R2Bucket {
 interface ExportedHandler<Env> {
   fetch(req: Request, env: Env): Promise<Response>;
 }
+// HTMLRewriter (developers.cloudflare.com/workers/runtime-apis/html-rewriter): only `append` on an element is used
+interface RewrittenElement {
+  append(content: string, options?: { html?: boolean }): RewrittenElement;
+}
+declare class HTMLRewriter {
+  on(selector: string, handlers: { element?(e: RewrittenElement): void }): HTMLRewriter;
+  transform(res: Response): Response;
+}
