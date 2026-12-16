@@ -3,7 +3,7 @@
 // /library* on both hosts belongs to the hulft-library Worker: its routes take precedence over these domains.
 {
   "name": "hulft-app",
-  "main": ".open-next/worker.js",
+  "main": "worker.ts", // OpenNext's handler with the landing cache in front (proper-website d7)
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public", "enable_request_signal"],
   "build": { "command": "node scripts/no-env.mjs" },
