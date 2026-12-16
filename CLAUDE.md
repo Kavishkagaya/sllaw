@@ -108,7 +108,9 @@ Each came from a correction or a costly mistake. Guarded = `.claude/hooks/guard.
 - **Browser tests run headed** (`agent-browser --headed`); the user watches (2026-10-27). *Guarded.* **Look after every
   action** (user, 2026-12-01, after a scripted loop clicked a button that did nothing, then hit a sign-in dialog, and
   waited out its timers both times): one action per step, then a targeted eval or screenshot of what the page shows
-  now, before the next; never a loop that assumes the page did what was asked. After creating or changing anything in a
+  now, before the next; never a loop that assumes the page did what was asked. A wait loop also ends on the page's
+  refusals (a limit, an error), not only on success, and a test setting it relies on stays until it ends (user,
+  2026-12-16: "nothing running", after a plan limit was restored mid-walk and the loop waited on a refused question). After creating or changing anything in a
   vendor dashboard, reopen it and read the saved settings back before reporting them (2026-12-05: the new production
   Clerk webhook was reported with nine events, had only `user.updated`, and sign-up failed until the user fixed it).
 - **Seeing comes before agreeing** (user, 2026-11-14): for work the user judges by eye (a page's look or motion), /scope
@@ -291,7 +293,8 @@ one, and record dead ends and what was *not* checked.
   `etl/db_ada.sh` on ampere. The quality gate still reads today's chunks from that Postgres (localhost:5433,
   `DB_LOCAL_URL`), so without it the gate fails and nothing publishes (2026-11-30). The daemon can also
   die on its own ("No heartbeat received", 2026-11-20): nothing ran for 10 days until a validator noticed
-  (2026-11-30). Before relying on a nightly publish, check that `tmux ls` on ampere shows dgdaemon.
+  (2026-11-30), and again 2026-12-06 → 12-16 (ampere rebooted 12-15; restarting the daemon runs the missed tick at once,
+  so don't also launch one by hand). Before relying on a nightly publish, check that `tmux ls` on ampere shows dgdaemon.
 - **Node can't reach Neon on a slow network** (2026-11-11, this laptop): IPv6 is unreachable and an IPv4 connect
   takes 1-3 s, past Node's 250 ms per address, so every query is `fetch failed` (AggregateError, ETIMEDOUT) while
   curl works. `apps/web`'s `dev` script sets `--network-family-autoselection-attempt-timeout=3000`; use the same
@@ -299,6 +302,9 @@ one, and record dead ends and what was *not* checked.
 - **A dev server left running across a `git rebase` or checkout can reload every page forever** (2026-12-01: the log
   repeats "✓ Compiled in Nms" and each page, sign-in too, reloads several times a second, with or without a session):
   restart `pnpm dev` after rewriting history under it, before any browser walk or validator.
+- **`pnpm dev` (webpack on Bun) can miss an edit** (2026-12-16, twice in one preview: the page kept the old code
+  after reloads, with no error in the log; inotify 76 of 128 instances used, cause not found): before telling the user a
+  change is in, check that the served chunk has it (fetch it in the page and grep), else restart `pnpm dev`.
 - **`pkill -f "next dev"` kills its own shell** (its command line matches, exit 144, the rest of the command never
   runs; 2026-11-15): use `pkill -f "[n]ext dev"`.
 - **Streamdown redraws every block when a renderer's identity changes** (2026-11-15): a `components` object rebuilt
