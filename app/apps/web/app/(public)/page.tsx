@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MarkParts } from "@/components/brand";
 import { type Counts, CoverageStats } from "@/components/public/coverage-stats";
+import { FloatingAsk, GuestAskForm } from "@/components/public/guest-ask";
 import { HeroChat } from "@/components/public/hero-chat";
 import { JsonLd } from "@/components/public/json-ld";
 import { LandingMotion, MOTION_FLAG } from "@/components/public/landing-motion";
@@ -28,6 +29,7 @@ export default async function Landing() {
       <script dangerouslySetInnerHTML={{ __html: MOTION_FLAG }} />
       <LandingMotion />
       <Hero />
+      <FloatingAsk />
       <HowItWorks counts={counts} />
       <CaseSection />
       <AtWork />
@@ -120,7 +122,7 @@ export default async function Landing() {
 
 function Hero() {
   return (
-    <section className="dots relative overflow-hidden border-b">
+    <section data-hero className="dots relative overflow-hidden border-b">
       <div className="relative mx-auto flex max-w-[1200px] flex-col items-center px-4 pt-8 text-center sm:px-6 sm:pt-20 lg:flex-row lg:gap-12 lg:py-20 lg:text-left">
         <div className="flex flex-col items-center lg:min-w-0 lg:flex-[1_1_0] lg:items-start">
           <Link
@@ -141,16 +143,16 @@ function Hero() {
             Ask it what you would ask a sharp senior. It knows the law as it stands today, reads your case papers, and
             answers with citations you can check before you stand up in court.
           </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3 sm:mt-8 lg:justify-start">
-            <Link href="/sign-up" className={cta}>
-              Ask your first question, free
-            </Link>
-            <Link href="#case" className={`${ctaQuiet} max-sm:hidden`}>
-              See it work on a case
-            </Link>
+          <div className="mt-6 flex w-full flex-wrap justify-center gap-3 sm:mt-8 lg:justify-start">
+            <div data-hero-ask className="w-full max-w-[560px] text-left">
+              <GuestAskForm hero />
+            </div>
           </div>
-          <p className="mt-5 hidden text-sm text-muted-foreground sm:block">
-            Ask in English, <span lang="si">සිංහල</span> or <span lang="ta">தமிழ்</span>.
+          <p className="mt-3 text-sm text-muted-foreground">
+            No account needed. Ask in English, <span lang="si">සිංහල</span> or <span lang="ta">தமிழ்</span>.{" "}
+            <Link href="#case" className="font-medium text-foreground max-sm:hidden">
+              See it work on a case <span className="text-primary">→</span>
+            </Link>
           </p>
         </div>
 

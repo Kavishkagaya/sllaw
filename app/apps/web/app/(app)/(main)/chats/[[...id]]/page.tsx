@@ -6,11 +6,19 @@ import { orNotFound, serverApi } from "@/trpc/server";
 // Quick chats, outside any case. /chats is a new chat and /chats/<id> a stored one: one page, so a new chat becomes
 // /chats/<id> on its first message (history.pushState) without leaving it. A new chat's id is minted here, a fresh one
 // on every visit; the row exists from its first message (docs/APP.md, Chats). A case chat opens inside its case.
-export default async function ChatsPage({ params }: { params: Promise<{ id?: string[] }> }) {
+// ?ask=: a question asked on the public site before sign-up (guest-questions), sent as the new chat's first message
+export default async function ChatsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id?: string[] }>;
+  searchParams: Promise<{ ask?: string }>;
+}) {
   const { id } = await params;
   if (!id) {
     const fresh = randomUUID();
-    return <Chat key={fresh} id={fresh} initial={[]} fresh />;
+    const ask = (await searchParams).ask?.trim().slice(0, 2000);
+    return <Chat key={fresh} id={fresh} initial={[]} fresh first={ask || undefined} />;
   }
   if (id.length > 1) notFound();
   const chatId = id[0]!;
