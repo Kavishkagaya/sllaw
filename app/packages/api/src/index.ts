@@ -17,6 +17,7 @@ import {
   adminUsers,
   adminUserUsage,
   adminWorkspaceUsage,
+  ContactError,
   cardPatch,
   caseFileChunks,
   changeOffice,
@@ -28,6 +29,7 @@ import {
   draftNewCase,
   draftSchema,
   editCaseFile,
+  finishOnboarding,
   finishUpload,
   getChunk,
   getCitedBy,
@@ -53,6 +55,7 @@ import {
   removeCaseFile,
   reprocessCaseFile,
   reprocessFile,
+  sendContact,
   startNewCase,
   startUpload,
   updateCase,
@@ -91,6 +94,8 @@ export const appRouter = router({
       const { isAdmin: _, ...user } = ctx.account.user;
       return { ...ctx.account, user };
     }),
+    // the welcome tour is done (finished or skipped): it never shows again (proper-website)
+    onboarded: signedUser.mutation(({ ctx }) => finishOnboarding(ctx.account)),
   }),
   chat: router({
     // a case's chats (caseId), or the plain chats outside any case
@@ -266,6 +271,29 @@ export const appRouter = router({
       .input(z.object({ id: z.uuid(), period }))
       .query(async ({ input }) => found(await adminUserUsage(input.id, input.period))),
   }),
+  // the public contact form: Turnstile, then one email to the support inbox; nothing stored (proper-website)
+  contact: publicProcedure
+    .input(
+      z.object({
+        name: z
+          .string()
+          .trim()
+          .min(1)
+          .max(100)
+          .regex(/^\P{Cc}+$/u), // no line breaks: it goes into the email's subject
+        email: z.email().max(254),
+        message: z.string().trim().min(1).max(5000),
+        token: z.string().min(1).max(2048),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      try {
+        await sendContact(input, ctx.headers.get("cf-connecting-ip"));
+      } catch (e) {
+        if (e instanceof ContactError) throw new TRPCError({ code: "BAD_REQUEST", message: e.message });
+        throw e;
+      }
+    }),
   corpus: router({
     // a whole law's text (the viewer): signed in only, so the API is no bulk path to the corpus (public-law d7)
     doc: signedUser.input(z.object({ key: z.string() })).query(({ input }) => getDoc(input.key)),

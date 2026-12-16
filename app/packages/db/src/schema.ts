@@ -32,6 +32,8 @@ export const users = pgTable("users", {
   // Terms and Privacy Policy: when the user ticked Clerk's consent box at sign-up, and which version was then live
   legalAcceptedAt: timestamp("legal_accepted_at", { withTimezone: true }),
   legalVersion: text("legal_version"),
+  // when the lawyer finished or skipped the welcome tour; null: every signed-in page sends them to /welcome first
+  onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
   createdAt,
 });
 

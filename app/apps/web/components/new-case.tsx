@@ -51,7 +51,8 @@ const EMPTY: Card = {
 const stateOf = (u: Upload | undefined, step: string) => u?.status?.steps.find((s) => s.step === step)?.state;
 const isDone = (u: Upload | undefined) => !u || u.phase === "finished" || u.phase === "failed";
 
-export function NewCase() {
+/** onCreated runs once the case exists, before it opens (the welcome tour marks itself done there). */
+export function NewCase({ onCreated }: { onCreated?: () => Promise<unknown> } = {}) {
   const trpc = useTRPC();
   const router = useRouter();
   const upload = useUploadStore((s) => s.upload);
@@ -114,6 +115,7 @@ export function NewCase() {
       fileIds,
       card: { ...card, title: card.title.trim() || "New case" },
     });
+    await onCreated?.();
     for (const k of keys) dismiss(k); // they are the case's files now: its Files page follows them
     const chatId = crypto.randomUUID();
     sendChat(chatId, FIRST_BRIEF, id);
